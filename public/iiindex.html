@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1e3a8a">
+<title>Ombor</title>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:system-ui,sans-serif;margin:0;background:#f3f4f6;color:#111}
+  body{-webkit-tap-highlight-color:transparent}
+  header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;
+    padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
+    background:linear-gradient(135deg,#1e3a8a,#2563eb);color:#fff;box-shadow:0 2px 8px #0003}
+  .logo{width:38px;height:38px;border-radius:11px;background:#ffffff26;display:grid;place-items:center;font-size:21px}
+  .ttl{font-size:20px;font-weight:700;letter-spacing:.3px;flex:1}
+  .snd{width:42px;height:42px;border-radius:50%;border:0;background:#ffffff26;color:#fff;font-size:20px}
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;background:#fff;
+    border-top:1px solid #e5e7eb;box-shadow:0 -2px 12px #0002;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  nav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;
+    font-size:11.5px;color:#6b7280;padding:2px 0}
+  nav button .ic{font-size:20px;width:54px;height:30px;display:grid;place-items:center;border-radius:15px;transition:background .2s}
+  nav button.on{color:#1d4ed8;font-weight:700}
+  nav button.on .ic{background:#dbeafe}
+  main{padding:12px 12px 100px;max-width:560px;margin:auto}
+  input[type=checkbox]{width:24px;height:24px;padding:0;flex:none}
+  select{width:100%;padding:11px;font-size:16px;border:1px solid #ccc;border-radius:8px;background:#fff}
+  .pkw{display:flex;align-items:center;gap:10px}
+  section{display:none}section.on{display:block}
+  .card{background:#fff;border-radius:10px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px #0002}
+  label{display:block;font-size:13px;color:#555;margin:10px 0 4px}
+  input{width:100%;padding:11px;font-size:16px;border:1px solid #ccc;border-radius:8px}
+  .row{display:flex;gap:8px}.row>*{flex:1}
+  button.btn{padding:12px;font-size:16px;border:0;border-radius:8px;color:#fff;background:#2563eb;width:100%;margin-top:12px}
+  button.in{background:#16a34a}button.out{background:#dc2626}button.gen{background:#7c3aed;margin-top:0;width:auto;white-space:nowrap}
+  .msg{padding:10px;border-radius:8px;margin-top:10px;font-size:14px;display:none}
+  .msg.ok{display:block;background:#dcfce7}.msg.err{display:block;background:#fee2e2}
+  .bc img{width:100%;max-width:300px;display:block;margin:8px auto;background:#fff}
+  .item{display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .small{font-size:13px;color:#555}
+  .mv .mb{flex:1;min-width:0}
+  .act{display:flex;gap:8px;align-items:center;margin-top:8px}
+  button.mini{padding:8px 12px;border:0;border-radius:8px;font-size:14px;color:#fff}
+  button.mini.edit{background:#475569}button.mini.del{background:#dc2626}
+  button.x{border:0;background:none;color:#9ca3af;font-size:20px;padding:6px 8px}
+  #edit{position:fixed;inset:0;background:#000a;z-index:60;display:none;align-items:center;justify-content:center;padding:12px}
+  #edit .sheet{background:#fff;border-radius:14px;padding:14px;width:100%;max-width:520px;max-height:94vh;overflow:auto}
+  button.cam{background:#0891b2;margin-top:0;width:auto;white-space:nowrap}
+  #cam{position:fixed;inset:0;background:#000e;z-index:50;display:none;flex-direction:column;padding:12px;gap:10px}
+  #cam video{width:100%;flex:1;min-height:0;object-fit:cover;border-radius:10px;background:#000}
+  #cam_msg{color:#fff;font-size:14px;text-align:center}
+  .frame{position:absolute}
+  button.seg{background:#e5e7eb;color:#111;margin-top:0}button.seg.on{background:#2563eb;color:#fff}
+  .mv{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #eee;align-items:center}
+  .arr{font-size:28px;width:34px;text-align:center;line-height:1}
+  .mv.in .arr{color:#16a34a}.mv.out .arr{color:#dc2626}
+  .chips{display:flex;gap:6px;margin-bottom:10px}.chips button{flex:1;padding:9px;border:1px solid #ccc;border-radius:20px;background:#fff;font-size:14px}.chips button.on{background:#1f2937;color:#fff}
+  #s_msg{font-size:16px}
+  a.lnk{color:#2563eb;text-decoration:none;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">📦</div>
+  <div class="ttl">Ombor</div>
+  <button id="snd" class="snd" onclick="toggleSnd()" aria-label="Tovush">🔊</button>
+</header>
+<nav>
+  <button data-t="scan" class="on"><span class="ic">📷</span><span>Skaner</span></button>
+  <button data-t="add"><span class="ic">➕</span><span>Yangi tovar</span></button>
+  <button data-t="list"><span class="ic">📋</span><span>Ro‘yxat</span></button>
+  <button data-t="log"><span class="ic">🧾</span><span>Jurnal</span></button>
+</nav>
+<main>
+
+<!-- KIRIM / CHIQIM -->
+<section id="scan" class="on">
+  <div class="card">
+    <label>Shtrix-kod (skaner yoki qo‘lda)</label>
+    <div class="row" style="align-items:center">
+      <input id="s_code" inputmode="numeric" autocomplete="off" placeholder="Kamera yoki qo‘lda kiriting" style="flex:2">
+      <button class="btn cam" onclick="camScan()">📷 Kamera</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn seg on" id="u_pk" onclick="setUnit('package')">📦 Qadoq</button>
+      <button class="btn seg" id="u_pc" onclick="setUnit('piece')">🔹 Dona</button>
+    </div>
+    <label id="s_lbl">Qadoq soni</label>
+    <input id="s_pk" type="number" min="1" value="1" inputmode="numeric">
+    <label>Izoh (ixtiyoriy, masalan: «qaytgan»)</label>
+    <input id="s_note" placeholder="Izoh">
+    <div class="row">
+      <button class="btn in" onclick="scan('IN')">➕ KIRIM</button>
+      <button class="btn out" onclick="scan('OUT')">➖ CHIQIM</button>
+    </div>
+    <div id="s_msg" class="msg"></div>
+  </div>
+  <div class="card"><b>Oxirgi harakatlar</b><div id="mv"></div></div>
+</section>
+
+<!-- YANGI TOVAR -->
+<section id="add">
+  <div class="card">
+    <label>Tovar nomi</label>
+    <input id="a_name" placeholder="Masalan: Zamok 5 mm">
+    <label>Shtrix-kod</label>
+    <div class="row" style="align-items:center">
+      <input id="a_code" inputmode="numeric" placeholder="Bo‘sh qolsa avtomatik yaratiladi" style="flex:2">
+      <button class="btn cam" onclick="camAdd()">📷</button>
+      <button class="btn gen" onclick="genCode()">🔄 Kod</button>
+    </div>
+    <div class="bc"><img id="a_prev" alt="" style="display:none"></div>
+    <div class="row">
+      <div><label>Qadoqda necha dona</label><input id="a_pk" type="number" min="1" value="1"></div>
+      <div><label>Boshlang‘ich qoldiq (dona)</label><input id="a_stock" type="number" min="0" value="0"></div>
+    </div>
+    <label>Joyi (ixtiyoriy)</label>
+    <input id="a_loc" placeholder="Masalan: A-3 javon">
+    <button class="btn" onclick="addProduct()">💾 Saqlash</button>
+    <div id="a_msg" class="msg"></div>
+  </div>
+
+  <div id="a_done" class="card bc" style="display:none">
+    <b id="d_name"></b>
+    <div class="small" id="d_code"></div>
+    <img id="d_img" alt="">
+    <div class="row" style="align-items:center">
+      <input id="d_n" type="number" min="1" value="1" style="flex:1">
+      <a class="lnk" id="d_print" target="_blank" style="flex:2">🖨 Yorliqni chop etish</a>
+    </div>
+    <div class="small">Chap tomondagi raqam — nechta yorliq chiqarilishi.</div>
+  </div>
+</section>
+
+<!-- RO'YXAT -->
+<section id="list">
+  <div class="card">
+    <input id="q" placeholder="🔎 Nom, kod yoki joy bo‘yicha qidirish">
+    <div class="row" style="margin-top:10px;align-items:center">
+      <select id="pdf_cols">
+        <option value="3">3 ustun (24)</option>
+        <option value="4">4 ustun (40)</option>
+        <option value="5" selected>5 ustun (70) ✔</option>
+        <option value="6">6 ustun (90)</option>
+      </select>
+      <button class="btn" id="pdf_btn" style="margin:0;flex:1.4" onclick="openPdf()">📄 PDF (hammasi)</button>
+    </div>
+    <div class="small" style="margin-top:10px">
+      <a class="lnk" href="#" onclick="pickAll(true);return false">Hammasini tanlash</a> •
+      <a class="lnk" href="#" onclick="pickAll(false);return false">Tanlovni bekor qilish</a>
+    </div>
+  </div>
+  <div id="plist"></div>
+</section>
+
+<section id="log">
+  <div class="chips">
+    <button class="on" data-f="">Hammasi</button>
+    <button data-f="IN">▲ Kirim</button>
+    <button data-f="OUT">▼ Chiqim</button>
+  </div>
+  <div class="card" id="logbox"></div>
+  <button class="btn out" onclick="clearLog()">🧹 Jurnalni tozalash</button>
+</section>
+</main>
+<div id="edit">
+  <div class="sheet">
+    <b>✏️ Tovarni tahrirlash</b>
+    <label>Nomi</label><input id="e_name">
+    <label>Shtrix-kod</label><input id="e_code" inputmode="numeric">
+    <div class="row">
+      <div><label>Qadoqda necha dona</label><input id="e_pk" type="number" min="1"></div>
+      <div><label>Qoldiq (dona)</label><input id="e_stock" type="number" min="0"></div>
+    </div>
+    <label>Joyi</label><input id="e_loc">
+    <div class="small" style="margin-top:8px">Qoldiq o‘zgartirilsa, jurnalga «qo‘lda tuzatildi» yozuvi qo‘shiladi.</div>
+    <div class="row">
+      <button class="btn seg" style="margin-top:12px" onclick="closeEdit()">Bekor</button>
+      <button class="btn" style="margin-top:12px" onclick="saveEdit()">💾 Saqlash</button>
+    </div>
+    <div id="e_msg" class="msg"></div>
+  </div>
+</div>
+<div id="cam">
+  <div id="cam_msg"></div>
+  <video id="cam_v" playsinline muted></video>
+  <div class="row">
+    <input id="cam_man" inputmode="numeric" placeholder="O‘qilmasa — kodni shu yerga yozing">
+    <button class="btn" style="margin:0;flex:0 0 110px" onclick="camManual()">OK</button>
+  </div>
+  <div class="row">
+    <button class="btn seg" id="cam_torch" style="margin:0;display:none" onclick="toggleTorch()">🔦 Fonar</button>
+    <button class="btn out" style="margin:0" onclick="closeScanner()">✖ Yopish</button>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function api(url, opt) {
+  const r = await fetch(url, opt);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || "Xatolik yuz berdi");
+  return d;
+}
+const post = (url, body) => api(url, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body||{})});
+function show(el, text, ok) { el.className = "msg " + (ok ? "ok" : "err"); el.textContent = text; }
+
+/* tablar */
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button,section").forEach(e => e.classList.remove("on"));
+  b.classList.add("on"); $(b.dataset.t).classList.add("on");
+  if (b.dataset.t === "list") loadList();
+  if (b.dataset.t === "log") loadLog();
+  if (b.dataset.t === "scan") loadMoves();
+});
+
+/* ---- Kod yaratish ---- */
+function preview(code) {
+  const img = $("a_prev");
+  if (/^\d{12,13}$/.test(code)) { img.src = "/api/barcode.svg?code=" + code; img.style.display = "block"; }
+  else img.style.display = "none";
+}
+$("a_prev").onerror = () => $("a_prev").style.display = "none";
+$("a_code").oninput = e => preview(e.target.value.trim());
+
+async function genCode() {
+  try {
+    const d = await post("/api/barcode/generate");
+    $("a_code").value = d.barcode;
+    preview(d.barcode);
+  } catch (e) { show($("a_msg"), e.message, false); }
+}
+
+async function addProduct() {
+  const msg = $("a_msg");
+  try {
+    const p = await post("/api/products", {
+      name: $("a_name").value, barcode: $("a_code").value,
+      packageQty: $("a_pk").value, stock: $("a_stock").value, location: $("a_loc").value
+    });
+    show(msg, "Saqlandi ✅", true);
+    $("d_name").textContent = p.name;
+    $("d_code").textContent = "Kod: " + p.barcode + (p.generated ? " (avtomatik)" : "");
+    $("d_img").src = p.barcodeImage;
+    const upd = () => $("d_print").href = p.labelUrl + "?n=" + ($("d_n").value || 1);
+    $("d_n").oninput = upd; upd();
+    $("a_done").style.display = "block";
+    ["a_name","a_code","a_loc"].forEach(i => $(i).value = "");
+    $("a_pk").value = 1; $("a_stock").value = 0; preview("");
+  } catch (e) { show(msg, e.message, false); }
+}
+
+/* ---- Tovush va tebranish ---- */
+let sndOn = true;
+try { sndOn = localStorage.getItem("snd") !== "0"; } catch (e) {}
+let _ac = null;
+function ac() {
+  if (!_ac) { const C = window.AudioContext || window.webkitAudioContext; if (C) _ac = new C(); }
+  if (_ac && _ac.state === "suspended") _ac.resume();
+  return _ac;
+}
+function tone(f, t0, d, type, v) {
+  const a = ac(); if (!a || !sndOn) return;
+  const o = a.createOscillator(), g = a.createGain(), s = a.currentTime + t0;
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, s);
+  g.gain.exponentialRampToValueAtTime(v, s + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, s + d);
+  o.connect(g); g.connect(a.destination); o.start(s); o.stop(s + d + 0.03);
+}
+function vib(p) { if (sndOn && navigator.vibrate) navigator.vibrate(p); }
+const sfx = {
+  scan() { tone(1600, 0, 0.12, "square", 0.35); vib(60); },                       // kod o'qildi: qisqa "bip"
+  in()   { tone(660, 0, .12, "triangle", .8); tone(880, .12, .12, "triangle", .8); tone(1320, .24, .24, "triangle", .8); vib([80, 40, 80]); }, // kirim: ko'tariluvchi
+  out()  { tone(990, 0, .12, "triangle", .8); tone(660, .12, .12, "triangle", .8); tone(440, .24, .24, "triangle", .8); vib(200); },           // chiqim: tushuvchi
+  err()  { tone(200, 0, .25, "sawtooth", .6); tone(150, .28, .3, "sawtooth", .6); vib([300, 100, 300]); }                                       // xato: past "buzz"
+};
+function toggleSnd() {
+  sndOn = !sndOn;
+  try { localStorage.setItem("snd", sndOn ? "1" : "0"); } catch (e) {}
+  $("snd").textContent = sndOn ? "🔊" : "🔇";
+  if (sndOn) sfx.scan();
+}
+$("snd").textContent = sndOn ? "🔊" : "🔇";
+
+/* ---- Kirim/chiqim ---- */
+let unit = "package";
+function setUnit(u) {
+  unit = u;
+  $("u_pk").classList.toggle("on", u === "package");
+  $("u_pc").classList.toggle("on", u === "piece");
+  $("s_lbl").textContent = u === "piece" ? "Dona soni (donalab, qo‘lda)" : "Qadoq soni";
+  $("s_pk").focus(); $("s_pk").select();
+}
+
+async function scan(action) {
+  const msg = $("s_msg");
+  ac(); // tovush uchun (birinchi bosishda yoqiladi)
+  try {
+    const body = { barcode: $("s_code").value, action, note: $("s_note").value };
+    if (unit === "piece") body.pieces = $("s_pk").value; else body.packages = $("s_pk").value;
+    const r = await post("/api/scan", body);
+    const inn = action === "IN";
+    (inn ? sfx.in : sfx.out)();
+    show(msg, `${inn ? "▲ KIRIM" : "▼ CHIQIM"}: ${r.product.name} — ${r.quantity} dona` +
+      (r.unit === "piece" ? " (donalab)" : ` (${r.packages} qadoq)`) + `. Qoldiq: ${r.before} → ${r.after}`, true);
+    $("s_code").value = ""; $("s_pk").value = 1; $("s_note").value = ""; $("s_code").focus();
+    loadMoves();
+  } catch (e) { sfx.err(); show(msg, e.message, false); }
+}
+$("s_code").addEventListener("keydown", e => { if (e.key === "Enter") scan("IN"); });
+
+function moveRow(x, withDel) {
+  const inn = x.action === "IN";
+  const q = x.unit === "piece" ? `${x.quantity} dona (donalab)` : `${x.packages} qadoq = ${x.quantity} dona`;
+  const d = new Date(x.date).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return `<div class="mv ${inn ? "in" : "out"}"><div class="arr">${inn ? "▲" : "▼"}</div>
+    <div class="mb"><b>${esc(x.productName)}</b>
+    <div class="small">${inn ? "KIRIM" : "CHIQIM"}: ${q}</div>
+    <div class="small">${x.before} → ${x.after} dona • ${d}${x.note ? " • " + esc(x.note) : ""}</div></div>${withDel ? `<button class="x" onclick="delMove('${esc(x.id)}')" aria-label="O‘chirish">✖</button>` : ""}</div>`;
+}
+async function loadMoves() {
+  const m = await api("/api/movements?limit=10");
+  $("mv").innerHTML = m.map(x => moveRow(x)).join("") || '<div class="small">Hali harakat yo‘q</div>';
+}
+
+/* ---- Jurnal ---- */
+let logFilter = "";
+document.querySelectorAll(".chips button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".chips button").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); logFilter = b.dataset.f; loadLog();
+});
+async function loadLog() {
+  const m = (await api("/api/movements?limit=500")).filter(x => !logFilter || x.action === logFilter);
+  $("logbox").innerHTML = m.map(x => moveRow(x, true)).join("") || '<div class="small">Hali harakat yo‘q</div>';
+}
+
+/* ---- Tahrirlash / o'chirish / tozalash ---- */
+let prodMap = {}, editId = null;
+const jsonOpt = (method, body) => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+function openEdit(id) {
+  const p = prodMap[id]; if (!p) return;
+  editId = id;
+  $("e_name").value = p.name; $("e_code").value = p.barcode; $("e_pk").value = p.packageQty;
+  $("e_stock").value = p.stock; $("e_loc").value = p.location || "";
+  $("e_msg").className = "msg"; $("edit").style.display = "flex";
+}
+function closeEdit() { $("edit").style.display = "none"; editId = null; }
+async function saveEdit() {
+  try {
+    await api("/api/products/" + editId, jsonOpt("PUT", {
+      name: $("e_name").value, barcode: $("e_code").value, packageQty: $("e_pk").value,
+      stock: $("e_stock").value, location: $("e_loc").value
+    }));
+    sfx.scan(); closeEdit(); loadList(); loadMoves();
+  } catch (e) { sfx.err(); show($("e_msg"), e.message, false); }
+}
+async function delProduct(id) {
+  const p = prodMap[id]; if (!p) return;
+  if (!confirm(`«${p.name}» o‘chirilsinmi?\n\nTovar va uning qoldig‘i (${p.stock} dona) bazadan olib tashlanadi. Jurnal tarixi saqlanadi.`)) return;
+  try { await api("/api/products/" + id, { method: "DELETE" }); picked.delete(id); sfx.out(); loadList(); }
+  catch (e) { sfx.err(); alert(e.message); }
+}
+async function clearLog() {
+  if (!confirm("Butun kirim/chiqim jurnali o‘chirilsinmi?\n\nTovar qoldiqlari o‘zgarmaydi. Qaytarib bo‘lmaydi.")) return;
+  try { const r = await api("/api/movements", { method: "DELETE" }); sfx.out(); loadLog(); loadMoves(); }
+  catch (e) { sfx.err(); alert(e.message); }
+}
+async function delMove(id) {
+  if (!confirm("Bu yozuv jurnaldan o‘chirilsinmi?\n(Tovar qoldig‘i o‘zgarmaydi.)")) return;
+  try { await api("/api/movements/" + id, { method: "DELETE" }); loadLog(); loadMoves(); }
+  catch (e) { sfx.err(); alert(e.message); }
+}
+
+/* ---- Ro'yxat ---- */
+const picked = new Set();
+function updPdfBtn() {
+  const q = $("q").value.trim();
+  $("pdf_btn").textContent = picked.size ? `📄 PDF (tanlangan: ${picked.size})` : (q ? "📄 PDF (qidiruv natijasi)" : "📄 PDF (hammasi)");
+}
+function pickToggle(id, on) { on ? picked.add(id) : picked.delete(id); updPdfBtn(); }
+function pickAll(on) {
+  document.querySelectorAll(".pk").forEach(c => { c.checked = on; pickToggle(c.dataset.id, on); });
+}
+function openPdf() {
+  const params = new URLSearchParams({ cols: $("pdf_cols").value });
+  const q = $("q").value.trim();
+  if (picked.size) params.set("ids", [...picked].join(","));
+  else if (q) params.set("q", q);
+  window.open("/api/labels.pdf?" + params.toString(), "_blank");
+}
+async function loadList() {
+  const q = encodeURIComponent($("q").value.trim());
+  const list = await api("/api/products?q=" + q);
+  prodMap = Object.fromEntries(list.map(p => [p.id, p]));
+  $("plist").innerHTML = list.map(p => `
+    <div class="card bc">
+      <div class="pkw">
+        <input type="checkbox" class="pk" data-id="${esc(p.id)}" ${picked.has(p.id) ? "checked" : ""}
+          onchange="pickToggle(this.dataset.id, this.checked)">
+        <div style="flex:1"><b>${esc(p.name)}</b>
+          <div class="small">${esc(p.barcode)} • ${p.packageQty} dona/qadoq${p.location ? " • " + esc(p.location) : ""}</div></div>
+        <span><b>${p.stock}</b> dona</span>
+      </div>
+      <img src="/api/products/${esc(p.id)}/barcode.svg" alt="" onerror="this.style.display='none'">
+      <div class="act">
+        <a class="lnk" href="/label/${esc(p.id)}" target="_blank">🖨 Yorliq</a>
+        <span style="flex:1"></span>
+        <button class="mini edit" onclick="openEdit('${esc(p.id)}')">✏️ Tahrirlash</button>
+        <button class="mini del" onclick="delProduct('${esc(p.id)}')">🗑 O‘chirish</button>
+      </div>
+    </div>`).join("") || '<div class="card small">Tovar topilmadi</div>';
+  updPdfBtn();
+}
+$("q").oninput = loadList;
+
+/* ---- Kamera skaneri ---- */
+let camStream = null, zxReader = null, camOn = false, onCode = null;
+const ZX_URL = "https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js";
+
+function loadZX() {
+  return new Promise((ok, no) => {
+    if (window.ZXing) return ok();
+    const s = document.createElement("script");
+    s.src = ZX_URL; s.onload = ok;
+    s.onerror = () => no(new Error("skaner kutubxonasi yuklanmadi (internet kerak)"));
+    document.head.appendChild(s);
+  });
+}
+/* ---- Fonar (torch): kamera ochilganda o'zi yonadi ---- */
+let torchTrack = null, torchOn = false, torchWanted = true;
+try { torchWanted = localStorage.getItem("torch") !== "0"; } catch (e) {}
+function updTorchBtn() {
+  const b = $("cam_torch");
+  b.textContent = torchOn ? "🔦 Fonar: yoniq" : "🔦 Fonar: o‘chiq";
+  b.classList.toggle("on", torchOn);
+}
+async function setTorch(on) {
+  if (!torchTrack) return false;
+  try { await torchTrack.applyConstraints({ advanced: [{ torch: on }] }); torchOn = on; updTorchBtn(); return true; }
+  catch (e) { return false; }
+}
+async function toggleTorch() {
+  if (await setTorch(!torchOn)) { torchWanted = torchOn; try { localStorage.setItem("torch", torchOn ? "1" : "0"); } catch (e) {} }
+}
+async function initTorch() {
+  const v = $("cam_v"), b = $("cam_torch");
+  b.style.display = "none"; torchTrack = null; torchOn = false;
+  for (let i = 0; i < 14; i++) {                         // kamera to'liq ochilguncha kutamiz (~3.5 s)
+    if ($("cam").style.display !== "flex") return;       // oyna yopilgan
+    const tr = v.srcObject && v.srcObject.getVideoTracks && v.srcObject.getVideoTracks()[0];
+    const caps = tr && typeof tr.getCapabilities === "function" ? tr.getCapabilities() : null;
+    if (caps && caps.torch) {
+      torchTrack = tr; b.style.display = "block"; updTorchBtn();
+      if (torchWanted) await setTorch(true);
+      return;
+    }
+    await new Promise(r => setTimeout(r, 250));
+  }
+}
+
+async function openScanner(cb) {
+  onCode = cb;
+  $("cam").style.display = "flex"; $("cam_man").value = "";
+  $("cam_msg").textContent = "Kodni ramka ichiga keltiring…";
+  const v = $("cam_v");
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+      throw new Error("brauzer bu manzilda kamerani ochmaydi (HTTPS kerak)");
+    if ("BarcodeDetector" in window) {
+      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } } });
+      v.srcObject = camStream; await v.play();
+      initTorch();
+      const det = new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39"] });
+      camOn = true;
+      const loop = async () => {
+        if (!camOn) return;
+        try { const r = await det.detect(v); if (r.length) return found(r[0].rawValue); } catch (e) {}
+        setTimeout(loop, 200);
+      };
+      loop();
+    } else {
+      await loadZX();
+      zxReader = new ZXing.BrowserMultiFormatReader();
+      initTorch();
+      await zxReader.decodeFromConstraints({ video: { facingMode: "environment" } }, v,
+        res => { if (res) found(res.getText()); });
+    }
+  } catch (e) {
+    $("cam_msg").textContent = "Kamera ochilmadi: " + e.message + ". Kodni pastga qo‘lda yozing.";
+  }
+}
+function closeScanner() {
+  camOn = false; torchTrack = null; torchOn = false; $("cam_torch").style.display = "none";
+  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  if (zxReader) { try { zxReader.reset(); } catch (e) {} zxReader = null; }
+  $("cam_v").srcObject = null; $("cam").style.display = "none";
+}
+function found(code) {
+  closeScanner();
+  sfx.scan();
+  if (onCode) onCode(String(code).trim());
+}
+function camManual() {
+  const c = $("cam_man").value.trim();
+  if (c) found(c);
+}
+$("cam_man").addEventListener("keydown", e => { if (e.key === "Enter") camManual(); });
+
+function camScan() { openScanner(code => { $("s_code").value = code; checkCode(code); }); }
+function camAdd() { openScanner(code => { $("a_code").value = code; preview(code); }); }
+
+async function checkCode(code) {
+  const msg = $("s_msg");
+  if (!code) return;
+  try {
+    const p = await api("/api/products/by-barcode/" + encodeURIComponent(code));
+    show(msg, `Topildi: ${p.name} (qoldiq ${p.stock} dona, qadoqda ${p.packageQty})`, true);
+    $("s_pk").focus(); $("s_pk").select();
+  } catch (e) { sfx.err(); show(msg, e.message + " Avval «Yangi tovar» bo‘limida qo‘shing.", false); }
+}
+$("s_code").addEventListener("change", e => checkCode(e.target.value.trim()));
+
+loadMoves();
+</script>
+</body>
+</html>
