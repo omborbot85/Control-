@@ -14,7 +14,7 @@ try {
 
 const PORT = parseInt(process.env.PORT, 10) || 3000;
 
-// PostgreSQL Pool ulanishi (user: sardor, password: pantesh85, database: shtrix_cod)
+// PostgreSQL Pool ulanishi
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL || "postgresql://sardor:pantesh85@localhost:5432/shtrix_cod"
 });
@@ -68,7 +68,7 @@ async function syncToJson() {
   }
 }
 
-// Jadval va bazani dastlabki tekshirish / yaratish
+// Jadval va bazani dastlabki tekshirish / yaratish va ma'lumotlarni ko'chirish
 async function initDB() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS products (
@@ -102,12 +102,46 @@ async function initDB() {
     );
   `);
   
+  // Baza bo'sh bo'lsa, data.json dan ma'lumotlarni avtomatik ko'chiramiz
+  const countRes = await pool.query("SELECT COUNT(*) FROM products");
+  if (parseInt(countRes.rows[0].count) === 0) {
+    const jsonPath = path.join(__dirname, "data.json");
+    if (fs.existsSync(jsonPath)) {
+      try {
+        const fileData = JSON.parse(fs.readFileSync(jsonPath, "utf8"));
+        if (fileData.products && Array.isArray(fileData.products)) {
+          for (const p of fileData.products) {
+            await pool.query(
+              `INSERT INTO products (id, name, barcode, package_qty, stock, location, weight_per_piece, created_at)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (id) DO NOTHING`,
+              [p.id, p.name, p.barcode, p.packageQty, p.stock, p.location || '', p.weightPerPiece || 0, p.createdAt || new Date().toISOString()]
+            );
+          }
+        }
+        if (fileData.movements && Array.isArray(fileData.movements)) {
+          for (const m of fileData.movements) {
+            await pool.query(
+              `INSERT INTO movements (id, product_id, product_name, barcode, action, unit, quantity, before_val, after_val, note, date)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) ON CONFLICT (id) DO NOTHING`,
+              [m.id, m.productId, m.productName, m.barcode, m.action, m.unit, m.quantity, m.before, m.after, m.note || '', m.date || new Date().toISOString()]
+            );
+          }
+        }
+        if (fileData.counter) {
+          await pool.query("INSERT INTO app_config (key, val) VALUES ('counter', $1) ON CONFLICT (key) DO UPDATE SET val = $1", [fileData.counter]);
+        }
+        console.log("data.json dagi ma'lumotlar PostgreSQL bazasiga muvaffaqiyatli yuklandi!");
+      } catch (e) {
+        console.error("Migratsiya xatosi:", e);
+      }
+    }
+  }
+
   const res = await pool.query("SELECT val FROM app_config WHERE key = 'counter'");
   if (res.rows.length === 0) {
     await pool.query("INSERT INTO app_config (key, val) VALUES ('counter', 32)");
   }
 
-  // Server ishga tushganda data.json faylini ham bazadagidek yangilab qo'yamiz
   await syncToJson();
 }
 
@@ -517,7 +551,7 @@ app.post("/api/products", async (req, res) => {
     [id, pName, code, pPkg, pStock, pLoc, pWeight, createdAt]
   );
 
-  await syncToJson(); // data.json ga avto-nusxalash
+  await syncToJson();
 
   const product = { id, name: pName, barcode: code, packageQty: pPkg, stock: pStock, location: pLoc, weightPerPiece: pWeight, createdAt };
   tryNotify(() => msgNewProduct(product));
@@ -540,7 +574,7 @@ app.put("/api/products/:id", async (req, res) => {
     [newName, newPkg, newLoc, newWeight, req.params.id]
   );
 
-  await syncToJson(); // data.json ga avto-nusxalash
+  await syncToJson();
 
   res.json({
     id: p.id,
@@ -554,7 +588,6 @@ app.put("/api/products/:id", async (req, res) => {
   });
 });
 
-/* Inventarizatsiya (Soni to'g'ridan-to'g'ri o'zgartirish) */
 app.post("/api/products/:id/inventory", async (req, res) => {
   const { newStock } = req.body || {};
   const stockVal = parseInt(newStock);
@@ -579,7 +612,7 @@ app.post("/api/products/:id/inventory", async (req, res) => {
 
   await pool.query(`DELETE FROM movements WHERE id NOT IN (SELECT id FROM movements ORDER BY date DESC LIMIT 500)`);
   
-  await syncToJson(); // data.json ga avto-nusxalash
+  await syncToJson();
 
   const updatedProduct = {
     id: p.id,
@@ -602,7 +635,7 @@ app.delete("/api/products/:id", async (req, res) => {
   const p = dbRes.rows[0];
 
   await pool.query("DELETE FROM products WHERE id = $1", [req.params.id]);
-  await syncToJson(); // data.json ga avto-nusxalash
+  await syncToJson();
 
   tryNotify(() => msgDeleted({ name: p.name, stock: p.stock }));
   res.json({ ok: true });
@@ -656,7 +689,7 @@ app.post("/api/scan", async (req, res) => {
 
   await pool.query(`DELETE FROM movements WHERE id NOT IN (SELECT id FROM movements ORDER BY date DESC LIMIT 500)`);
   
-  await syncToJson(); // data.json ga avto-nusxalash
+  await syncToJson();
 
   const updatedProduct = {
     id: p.id,
@@ -694,7 +727,7 @@ app.get("/api/movements", async (req, res) => {
 
 app.delete("/api/movements", async (req, res) => {
   await pool.query("DELETE FROM movements");
-  await syncToJson(); // data.json ga avto-nusxalash
+  await syncToJson();
   res.json({ok: true});
 });
 
