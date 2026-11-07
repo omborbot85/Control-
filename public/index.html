@@ -113,6 +113,14 @@ nav button.cam-btn i{font-size:27px}
 .stats>button.st b{font-size:15px;letter-spacing:.5px;word-break:break-all;min-height:34px;display:flex;align-items:center;justify-content:center}
 .stats>button.st em{display:block;font:700 11px var(--mono);font-style:normal;margin:2px 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kpi.z{background:#cfcfcf}
+.calc-wrap{position:relative}.calc-wrap input{padding-right:56px}
+.calc-btn{position:absolute;right:5px;top:5px;bottom:5px;width:42px;border:3px solid var(--ink);background:var(--y);color:var(--ink);cursor:pointer;font-size:15px;box-shadow:2px 2px 0 var(--ink)}
+.calc-btn:active,.keypad button:active{transform:translate(3px,3px);box-shadow:none}
+.calc-hint{font:800 12px var(--mono);margin-top:6px;min-height:16px;word-break:break-word}.calc-hint.ok{color:#0a7f43}.calc-hint.er{color:#c2271b}
+.keypad{display:none;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px;padding:12px;border:3px solid var(--ink);background:var(--bl);box-shadow:4px 4px 0 var(--ink)}
+.keypad.on{display:grid;animation:pop .25s}
+.keypad button{padding:13px 0;font:900 18px var(--mono);border:3px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.keypad .op{background:var(--y)}.keypad .cl{background:var(--pk)}.keypad .wide{grid-column:span 2;font:900 13px var(--hv);text-transform:uppercase}.keypad .q{background:#ffb347}.keypad .eq{background:var(--gr)}
 @media(min-width:900px){
  body{padding:0 0 40px 232px}
  nav{top:0;bottom:0;right:auto;width:232px;flex-direction:column;border-top:0;border-right:3px solid var(--ink);background:var(--ink);padding:18px 14px;gap:12px}
@@ -196,8 +204,11 @@ nav button.cam-btn i{font-size:27px}
     <div class="bc"><img id="a_prev" alt="" style="display:none"></div>
     <div class="row">
       <div><label>Qadoqda necha dona</label><input id="a_pk" type="number" min="1" value="1"></div>
-      <div><label>Boshlang‘ich qoldiq</label><input id="a_stock" type="number" min="0" value="0"></div>
+      <div><label>Boshlang‘ich qoldiq</label>
+        <div class="calc-wrap"><input id="a_stock" type="text" inputmode="decimal" value="0" autocomplete="off" placeholder="12*50+30"><button type="button" class="calc-btn" onclick="document.getElementById('a_kp').classList.toggle('on')" title="Kalkulyator"><i class="fa-solid fa-calculator"></i></button></div>
+        <div class="calc-hint" id="a_stock_hint"></div></div>
     </div>
+    <div class="keypad" id="a_kp"></div>
     <label>1 dona og‘irligi (gramm)</label>
     <input id="a_weight" type="number" step="any" min="0" placeholder="12.5">
     <label>Joyi (ixtiyoriy)</label>
@@ -363,19 +374,73 @@ async function genCode() {
   } catch (e) { show($("a_msg"), e.message, false); }
 }
 
+/* ---------- Boshlang'ich qoldiq kalkulyatori ---------- */
+function calcEval(src) {
+  const s = String(src).replace(/[×xX*]/g, "*").replace(/[÷:\/]/g, "/").replace(/[−–]/g, "-").replace(/,/g, ".").replace(/\s+/g, "");
+  if (!s) return null;
+  if (!/^[0-9+\-*/().]+$/.test(s)) throw new Error("Faqat raqam va + − × ÷ ( ) ishlating");
+  let i = 0; const pk = () => s[i];
+  const expr = () => { let v = term(); while (pk() === "+" || pk() === "-") { const o = s[i++], r = term(); v = o === "+" ? v + r : v - r; } return v; };
+  const term = () => { let v = unary(); while (pk() === "*" || pk() === "/") { const o = s[i++], r = unary(); if (o === "/" && r === 0) throw new Error("0 ga bo‘lib bo‘lmaydi"); v = o === "*" ? v * r : v / r; } return v; };
+  const unary = () => { if (pk() === "-") { i++; return -unary(); } if (pk() === "+") { i++; return unary(); } return atom(); };
+  const atom = () => {
+    if (pk() === "(") { i++; const v = expr(); if (pk() !== ")") throw new Error("Qavs yopilmagan"); i++; return v; }
+    const m = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i)); if (!m) throw new Error("Ifoda noto‘g‘ri"); i += m[0].length; return parseFloat(m[0]);
+  };
+  const v = expr(); if (i < s.length) throw new Error("Ifoda noto‘g‘ri");
+  if (!Number.isFinite(v)) throw new Error("Natija noto‘g‘ri");
+  return v;
+}
+function calcVal(src) {                 // saqlashdan oldin: ifoda -> butun son (server ham pastga yaxlitlaydi)
+  const v = calcEval(src); if (v === null) return 0;
+  if (v < 0) throw new Error("Qoldiq manfiy bo‘lishi mumkin emas");
+  return Math.floor(v + 1e-9);
+}
+function calcHint() {
+  const el = $("a_stock_hint"), src = $("a_stock").value; el.className = "calc-hint"; el.textContent = "";
+  if (!/[+*/×÷xX:()−–-]/.test(src.trim().replace(/^[-−]/, ""))) return;   // oddiy son — izoh kerak emas
+  try { const v = calcEval(src); if (v === null) return; const f = Math.floor(v + 1e-9); el.textContent = "= " + nf(f) + (f !== v ? "  (butun qismi)" : ""); el.classList.add(v < 0 ? "er" : "ok"); if (v < 0) el.textContent = "Manfiy bo‘lmaydi"; }
+  catch (e) { el.textContent = e.message; el.classList.add("er"); }
+}
+function calcApply() {
+  const inp = $("a_stock"); if (!inp.value.trim()) return;
+  try { inp.value = calcVal(inp.value); } catch (e) { showToast(e.message, "err"); }
+  calcHint();
+}
+function kp(k) {
+  const inp = $("a_stock");
+  if (k === "C") inp.value = "";
+  else if (k === "⌫") inp.value = inp.value.slice(0, -1);
+  else if (k === "=") { calcApply(); return; }
+  else if (k === "Q") { const q = parseInt($("a_pk").value, 10) || 1; inp.value = (inp.value.trim() && inp.value.trim() !== "0" ? inp.value + "*" : "") + q; }
+  else inp.value = (inp.value === "0" && /[0-9.]/.test(k)) ? k : inp.value + k;
+  calcHint();
+}
+(function () {
+  const g = $("a_kp");
+  [["C","cl"],["(",""],[")",""],["⌫","cl"],["7",""],["8",""],["9",""],["÷","op"],["4",""],["5",""],["6",""],["×","op"],["1",""],["2",""],["3",""],["−","op"],["0",""],["00",""],[".",""],["+","op"],
+   ["Q","wide q","× qadoq"],["=","wide eq","= Hisobla"]].forEach(([k, c, t]) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = t || k; if (c) b.className = c; b.onclick = () => kp(k); g.appendChild(b);
+  });
+  const inp = $("a_stock");
+  inp.addEventListener("input", calcHint);
+  inp.addEventListener("focus", () => inp.select());
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); calcApply(); } });
+})();
+
 async function addProduct() {
   const msg = $("a_msg");
   try {
     await post("/api/products", {
       name: $("a_name").value, barcode: $("a_code").value,
-      packageQty: $("a_pk").value, stock: $("a_stock").value, location: $("a_loc").value,
+      packageQty: $("a_pk").value, stock: calcVal($("a_stock").value), location: $("a_loc").value,
       weightPerPiece: $("a_weight").value
     });
     playBeep(true);
     show(msg, "Tovar muvaffaqiyatli saqlandi! ✅", true);
     showToast("Tovar qo'shildi!");
     ["a_name","a_code","a_loc","a_weight"].forEach(i => $(i).value = "");
-    $("a_pk").value = 1; $("a_stock").value = 0; preview("");
+    $("a_pk").value = 1; $("a_stock").value = 0; calcHint(); $("a_kp").classList.remove("on"); preview("");
     setTimeout(() => switchSection('scan'), 1000);
   } catch (e) { 
     playBeep(false);
@@ -499,7 +564,7 @@ async function checkCode(code) {
     setLast(code, p.name);
     playBeep(true);
     $("p_name_disp").textContent = p.name;
-    $("p_meta_disp").innerHTML = `<span class="chip"><i class="fa-solid fa-barcode"></i>${esc(p.barcode)}</span><span class="chip"><i class="fa-solid fa-location-dot"></i>${esc(p.location || "—")}</span><span class="chip"><i class="fa-solid fa-box"></i>${p.packageQty || 1} dona/qadoq</span><span class="chip st ${lv(p.stock)}">${nf(p.stock)} dona</span>`;
+    $("p_meta_disp").innerHTML = `<span class="chip"><i class="fa-solid fa-barcode"></i>${esc(p.barcode)}</span><span class="chip"><i class="fa-solid fa-location-dot"></i>${esc(p.location || "—")}</span><span class="chip"><i class="fa-solid fa-box"></i>${p.packageQty || 1} dona/qadoq</span>${p.weightPerPiece ? `<span class="chip"><i class="fa-solid fa-weight-scale"></i>${p.weightPerPiece} g/dona</span>` : ""}<span class="chip st ${lv(p.stock)}">${nf(p.stock)} dona</span>`;
     show(msg, `✅ <b>Topildi:</b> ${esc(p.name)} (${p.stock} dona)`, true);
     $("s_pk").focus(); $("s_pk").select();
   } catch (e) {
@@ -539,7 +604,7 @@ async function scan(action) {
     
     show(msg, `✅ <b>${inn ? "KIRIM QILINDI" : "CHIQIM QILINDI"}</b><br>` +
               `📦 <b>Tovar:</b> ${esc(r.product.name)}<br>` +
-              `🔢 <b>O‘zgarish:</b> ${inn ? '+' : '-'}${r.quantity} dona<br>` +
+              `🔢 <b>O‘zgarish:</b> ${inn ? '+' : '-'}${r.quantity} dona${r.grams ? ' (' + r.grams + ' g)' : ''}<br>` +
               `📊 <b>Qoldiq:</b> ${r.before} ➔ <b>${r.after}</b> dona`, true);
 
     showToast(infoText, 'ok');
