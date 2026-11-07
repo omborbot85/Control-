@@ -121,6 +121,7 @@ nav button.cam-btn i{font-size:27px}
 .keypad.on{display:grid;animation:pop .25s}
 .keypad button{padding:13px 0;font:900 18px var(--mono);border:3px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
 .keypad .op{background:var(--y)}.keypad .cl{background:var(--pk)}.keypad .wide{grid-column:span 2;font:900 13px var(--hv);text-transform:uppercase}.keypad .q{background:#ffb347}.keypad .eq{background:var(--gr)}
+.warn{display:none;margin:0 0 24px;padding:12px 14px;background:var(--rd);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);font:800 13px/1.45 var(--mono)}
 @media(min-width:900px){
  body{padding:0 0 40px 232px}
  nav{top:0;bottom:0;right:auto;width:232px;flex-direction:column;border-top:0;border-right:3px solid var(--ink);background:var(--ink);padding:18px 14px;gap:12px}
@@ -152,6 +153,7 @@ nav button.cam-btn i{font-size:27px}
 </nav>
 
 <main>
+<div id="warn" class="warn"></div>
 <section id="scan" class="on">
   <div class="stats">
     <div class="st"><i class="fa-solid fa-cubes"></i><b id="h_types">0</b><span>Tovar turi</span></div>
@@ -348,12 +350,35 @@ function switchSection(secId){
 document.querySelectorAll("nav button[data-t]").forEach(b=>b.onclick=()=>switchSection(b.dataset.t));
 function cnt(el,to){const t0=performance.now();(function f(n){const k=Math.min(1,(n-t0)/700);el.textContent=nf(Math.round(to*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(f)})(t0)}
 async function loadHero(){try{const ps=await api("/api/products");cnt($("h_types"),ps.length);cnt($("h_low"),ps.filter(p=>p.stock<=LOW).length)}catch(e){}}
+async function loadStorage(){
+  try{
+    const s=await api("/api/storage"),w=$("warn");let m="";
+    if(s.ephemeral)m="⚠ DIQQAT: server ma’lumotni vaqtinchalik xotirada saqlayapti. Render uni har deploy, qayta ishga tushish yoki uyqudan keyin O‘CHIRIB yuboradi. Doimiy baza (Postgres) ulang va hozir zaxira nusxa oling!";
+    else if(s.error)m="⚠ Ma’lumot bazaga yozilmadi: "+s.error;
+    else if(s.fresh&&s.products===0)m="ℹ Baza yangi (bo‘sh) yaratilgan. Eski ma’lumotingiz bo‘lsa: Hisobot › Zaxiradan tiklash.";
+    w.textContent=m;w.style.display=m?"block":"none";
+    const i=$("st_info");
+    if(i)i.textContent=(s.mode==="postgres"?"Saqlash: Postgres (doimiy)":s.ephemeral?"Saqlash: vaqtinchalik fayl — XAVFLI":"Saqlash: fayl")+" · "+nf(s.products)+" ta tovar, "+nf(s.movements)+" ta harakat"+(s.lastBackupAt?" · Telegram zaxirasi: "+new Date(s.lastBackupAt).toLocaleString("ru-RU"):"");
+  }catch(e){}
+}
+async function restoreFile(inp){
+  const f=inp.files[0];inp.value="";if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());
+    if(!d||!Array.isArray(d.products)||!Array.isArray(d.movements))throw new Error("Bu zaxira fayli emas");
+    if(!confirm("Hozirgi baza fayldagi "+d.products.length+" ta tovar bilan ALMASHTIRILADI. Davom etamizmi?"))return;
+    const r=await post("/api/restore",{confirm:"TIKLASH",data:d});
+    showToast("Tiklandi: "+r.products+" ta tovar");loadStats();loadHero();
+  }catch(e){showToast(e.message||"Xato","err")}
+}
 async function loadStats(){
   try{
     const ps=await api("/api/products"),tot=ps.reduce((a,p)=>a+p.stock,0),low=ps.filter(p=>p.stock<=LOW).sort((a,b)=>a.stock-b.stock),mx=Math.max(1,...ps.map(p=>p.stock)),top=[...ps].sort((a,b)=>b.stock-a.stock).slice(0,12);
     $("profile").innerHTML=`<div class="kpis"><div class="kpi"><i class="fa-solid fa-cubes"></i><b>${nf(ps.length)}</b><span>Tovar turi</span></div><div class="kpi z"><i class="fa-solid fa-ban"></i><b>${ps.filter(p=>p.stock<=0).length}</b><span>Tugagan</span></div><div class="kpi r"><i class="fa-solid fa-triangle-exclamation"></i><b>${low.length}</b><span>Kam qolgan</span></div></div>
     <div class="card"><div class="h3"><i class="fa-solid fa-ranking-star"></i> Eng ko‘p qoldiq</div>${top.map(p=>`<div class="bar-row"><div class="bn">${esc(p.name)}</div><div class="bt"><i class="${lv(p.stock)}" style="width:${Math.max(3,p.stock/mx*100)}%"></i></div><div class="bv">${nf(p.stock)}</div></div>`).join("")||'<div class="empty"><i class="fa-solid fa-box-open"></i>Tovar yo‘q</div>'}</div>
-    <div class="card"><div class="h3"><i class="fa-solid fa-bell"></i> Kam qolganlar</div>${low.map(p=>`<div class="mv out"><div class="arr"><i class="fa-solid fa-triangle-exclamation"></i></div><div class="mb"><b>${esc(p.name)}</b><div class="small">${esc(p.location||"Joy ko‘rsatilmagan")}</div></div><div class="mq"><b>${nf(p.stock)}</b><span>dona</span></div></div>`).join("")||'<div class="empty"><i class="fa-solid fa-circle-check"></i>Hammasi yetarli</div>'}</div>`;
+    <div class="card"><div class="h3"><i class="fa-solid fa-bell"></i> Kam qolganlar</div>${low.map(p=>`<div class="mv out"><div class="arr"><i class="fa-solid fa-triangle-exclamation"></i></div><div class="mb"><b>${esc(p.name)}</b><div class="small">${esc(p.location||"Joy ko‘rsatilmagan")}</div></div><div class="mq"><b>${nf(p.stock)}</b><span>dona</span></div></div>`).join("")||'<div class="empty"><i class="fa-solid fa-circle-check"></i>Hammasi yetarli</div>'}</div>
+    <div class="card"><div class="h3"><i class="fa-solid fa-shield-halved"></i> Zaxira</div><div class="small" id="st_info" style="margin:0 0 6px">Tekshirilmoqda...</div><button class="btn" onclick="location.href='/api/backup'"><i class="fa-solid fa-download"></i> Zaxira nusxani yuklab olish</button><button class="btn ghost" onclick="$('rst').click()"><i class="fa-solid fa-upload"></i> Zaxiradan tiklash</button><input type="file" id="rst" accept=".json,application/json" hidden onchange="restoreFile(this)"></div>`;
+    loadStorage();
   }catch(e){$("profile").innerHTML='<div class="card empty"><i class="fa-solid fa-plug-circle-xmark"></i>Ma’lumotni yuklab bo‘lmadi</div>'}
 }
 
@@ -744,7 +769,7 @@ function camManual() { const c = $("cam_man").value.trim(); if (c) { found(c); $
 function camScan() { openScanner(code => { $("s_code").value = code; checkCode(code); }); }
 function camAdd() { openScanner(code => { $("a_code").value = code; preview(code); playBeep(true); }); }
 
-loadMoves();loadHero();paintLast();
+loadMoves();loadHero();paintLast();loadStorage();
 </script>
 </body>
 </html>
