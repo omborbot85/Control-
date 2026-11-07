@@ -25,7 +25,7 @@
       "name": "Krem",
       "barcode": "4690302726140",
       "packageQty": 1,
-      "stock": 2,
+      "stock": 3,
       "location": "",
       "weightPerPiece": 0,
       "createdAt": "2026-11-06T15:18:25.176Z"
@@ -302,6 +302,19 @@
     }
   ],
   "movements": [
+    {
+      "id": "mw5rqfnysdu2g",
+      "productId": "mw54d3fbbxig8",
+      "productName": "Krem",
+      "barcode": "4690302726140",
+      "action": "IN",
+      "unit": "piece",
+      "quantity": 1,
+      "before": 2,
+      "after": 3,
+      "note": "",
+      "date": "2026-11-07T02:12:38.734Z"
+    },
     {
       "id": "mw54dovgcgmny",
       "productId": "mw54d3fbbxig8",
@@ -603,5 +616,5 @@
     }
   ],
   "counter": 33,
-  "lastReportDay": "2026-11-06"
+  "lastReportDay": "2026-11-07"
 }

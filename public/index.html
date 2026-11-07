@@ -3,287 +3,217 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1.0,user-scalable=no">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#ffd60a">
 <title>Ombor Pro</title>
-<!-- Tailwind CSS & FontAwesome Icons -->
-<script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
-  *{box-sizing:border-box; margin:0; padding:0; font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;}
-  body{background:#f8fafc; color:#1e293b; padding-bottom:80px; min-height:100vh;}
-  
-  header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
-    padding:10px 14px;background:#ffffff; color:#1e293b; border-bottom:1px solid #e2e8f0;}
-  .header-left{display:flex; align-items:center; gap:10px;}
-  .back-btn{background:none; border:none; font-size:18px; cursor:pointer; color:#1e293b; display:flex; align-items:center;}
-  .ttl{font-size:17px; font-weight:700; color:#0f172a;}
-  .snd{width:32px;height:32px;border-radius:50%;border:0;background:#f1f5f9;color:#475569;font-size:14px;cursor:pointer;display:grid;place-items:center;}
-
-  /* Mobil uchun pastki menyu */
-  nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;background:#ffffff;
-    border-top:1px solid #e2e8f0;padding:6px 0;box-shadow:0 -4px 15px rgba(0,0,0,0.03);}
-  nav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;
-    font-size:11px;font-weight:600;color:#64748b;padding:2px 0;cursor:pointer;}
-  nav button .ic{font-size:16px;width:32px;height:20px;display:grid;place-items:center;border-radius:6px;}
-  nav button.on{color:#0f172a;}
-  nav button.on .ic{background:#f1f5f9;}
-
-  main{padding:12px;max-width:480px;margin:auto;}
-  section{display:none}section.on{display:block}
-
-  .card{background:#ffffff;border-radius:12px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,0.04);border:1px solid #e2e8f0;}
-  
-  label{display:block;font-size:12px;color:#475569;margin:6px 0 3px;font-weight:700;text-transform:uppercase;letter-spacing:0.3px;}
-  label:first-of-type{margin-top:0;}
-
-  input, select{width:100%;padding:9px 12px;font-size:15px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;color:#1e293b;outline:none;}
-  input:focus, select:focus{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,0.1);}
-
-  .row{display:flex;gap:6px}.row>*{flex:1}
-
-  .scan-container {
-    background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px;
-    padding: 6px 8px; display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
-  }
-  .scan-icon-box {
-    width: 38px; height: 38px; background: #1e293b; border-radius: 6px;
-    display: flex; align-items: center; justify-content: center; color: #22c55e; font-size: 18px; position: relative; overflow: hidden;
-  }
-  .scan-icon-box::after {
-    content: ''; position: absolute; width: 100%; height: 2px; background: #22c55e; top: 50%; box-shadow: 0 0 6px #22c55e;
-  }
-  .scan-inputs { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-  .scan-inputs input { border: none; padding: 0; background: transparent; font-size: 15px; font-weight: 700; }
-  .barcode-mini { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #64748b; border-top: 1px dashed #e2e8f0; padding-top: 2px; }
-
-  .product-details {
-    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
-    padding: 8px 10px; margin-bottom: 8px; font-size: 14px; color: #334155;
-  }
-  .product-details .p-title { font-weight: 800; color: #0f172a; font-size: 15px; margin: 2px 0 4px 0; }
-
-  button.btn{padding:10px;font-size:15px;border:0;border-radius:8px;color:#fff;background:#2563eb;width:100%;margin-top:8px;font-weight:700;cursor:pointer;}
-  button.btn:active{transform:scale(0.98);}
-  
-  .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-  .btn-action {
-    padding: 10px; border-radius: 8px; border: none; font-weight: 800; font-size: 14px;
-    cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-  }
-  .btn-action span { font-size: 11px; font-weight: 500; opacity: 0.9; }
-  .btn-kirim { background: #16a34a; color: white; box-shadow: 0 3px 8px rgba(22, 163, 74, 0.2); }
-  .btn-chiqim { background: #dc2626; color: white; box-shadow: 0 3px 8px rgba(220, 38, 38, 0.2); }
-  
-  button.gen{background:#7c3aed;margin-top:0;width:auto;}
-  
-  .units-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#f1f5f9;padding:3px;border-radius:8px;margin-bottom:4px;}
-  button.seg{background:transparent;color:#64748b;margin-top:0;padding:7px;font-size:13px;font-weight:700;border-radius:6px;border:none;cursor:pointer;}
-  button.seg.on{background:#ffffff;color:#0f172a;box-shadow:0 1px 3px rgba(0,0,0,0.1);}
-
-  button.cam{background:#0ea5e9;margin-top:0;width:auto;}
-
-  .p-item {display:flex; flex-direction:column; gap:6px; border-bottom:1px solid #f1f5f9; padding-bottom:8px; margin-bottom:8px;}
-  .p-item:last-child{border-bottom:none; margin-bottom:0; padding-bottom:0;}
-  .p-header {display:flex; justify-content:space-between; align-items:flex-start; gap:6px;}
-  .p-info {flex:1;}
-  .p-name {font-size:15px; font-weight:700; color:#1e293b;}
-  .p-stock {font-size:16px; font-weight:800; color:#2563eb; margin:2px 0;}
-  .p-actions {display:flex; flex-wrap:wrap; gap:4px; margin-top:2px;}
-  
-  button.edit{background:#d97706; padding:5px 8px; font-size:13px; width:auto; border-radius:6px; color:#fff; border:0; cursor:pointer;}
-  button.del{background:#dc2626; padding:5px 8px; font-size:13px; width:auto; border-radius:6px; color:#fff; border:0; cursor:pointer;}
-  button.quick-in{background:#16a34a; padding:5px 8px; font-size:13px; width:auto; border-radius:6px; color:#fff; border:0; cursor:pointer;}
-  button.quick-out{background:#dc2626; padding:5px 8px; font-size:13px; width:auto; border-radius:6px; color:#fff; border:0; cursor:pointer;}
-  button.inventar{background:#7c3aed; padding:5px 8px; font-size:13px; width:auto; border-radius:6px; color:#fff; border:0; cursor:pointer;}
-
-  .fab {
-    position: fixed; right: 20px; bottom: 75px; width: 52px; height: 52px;
-    background: #2563eb; color: white; border-radius: 50%; display: grid; place-items: center;
-    font-size: 24px; box-shadow: 0 4px 12px rgba(37,99,235,0.3); border: none; cursor: pointer; z-index: 25;
-  }
-  .fab:active { transform: scale(0.92); }
-
-  #modal_bg {position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:100; display:none; place-items:center; padding:12px;}
-  #modal_box {background:#fff; width:100%; max-width:400px; border-radius:12px; padding:16px; box-shadow:0 10px 25px rgba(0,0,0,0.2);}
-  
-  .msg{padding:8px 10px;border-radius:6px;margin-top:8px;font-size:14px;display:none;line-height:1.3}
-  .msg.ok{display:block;background:#dcfce7;color:#166534;border:1px solid #bbf7d0}
-  .msg.err{display:block;background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
-  
-  .bc img{width:100%;max-width:200px;display:block;margin:6px auto;background:#fff}
-  .small{font-size:13px;color:#64748b}
-  
-  .mv{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid #f1f5f9;align-items:center}
-  .mv:last-child{border-bottom:none;}
-  .arr{font-size:16px;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;}
-  .mv.in .arr{background:#dcfce7;color:#16a34a}.mv.out .arr{background:#fee2e2;color:#dc2626}
-  .mb{flex:1; font-size:14px;}
-  
-  #cam{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column;padding:10px;gap:8px}
-  #cam video{width:100%;flex:1;object-fit:cover;border-radius:8px;background:#000}
-  #cam_msg{color:#fff;font-size:14px;text-align:center}
-  a.lnk{color:#2563eb;text-decoration:none;font-size:14px;font-weight:600;}
-  
-  #toast {
-    position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
-    background: #0f172a; color: #fff; padding: 8px 16px; border-radius: 20px;
-    box-shadow: 0 8px 16px rgba(0,0,0,0.15); z-index: 1000; font-size: 14px;
-    opacity: 0; transition: opacity 0.3s ease; pointer-events: none;
-  }
-  #toast.show { opacity: 1; }
-
-  /* ================= PC (KOMPYUTER) UCHUN MOSLASHUV (RESPONSIVE) ================= */
-  @media (min-width: 768px) {
-    body { padding-bottom: 20px; padding-left: 240px; }
-    
-    /* Chap tomonda sidebar menyu */
-    nav {
-      position: fixed; top: 0; left: 0; bottom: 0; width: 240px; height: 100vh;
-      flex-direction: column; align-items: flex-start; padding: 20px 12px;
-      border-top: none; border-right: 1px solid #e2e8f0;
-      box-shadow: 4px 0 15px rgba(0,0,0,0.03); justify-content: flex-start; gap: 4px;
-    }
-    nav button {
-      width: 100%; flex-direction: row; gap: 12px; padding: 10px 14px;
-      border-radius: 8px; font-size: 14px; text-align: left; align-items: center;
-    }
-    nav button .ic { width: 24px; height: 24px; font-size: 16px; }
-    nav button.on .ic { background: #e2e8f0; }
-
-    /* Asosiy kontent kengligini PC uchun kattalashtirish */
-    main { max-width: 900px; margin: 0 auto; padding: 24px; }
-    
-    header { padding-left: 240px; }
-    
-    /* FAB tugmasini PC da qulay joyga surish */
-    .fab { bottom: 30px; right: 30px; }
-  }
+:root{--ink:#111;--paper:#fff8dc;--y:#ffd60a;--bl:#5ad1ff;--gr:#3ddc84;--rd:#ff5a4d;--pk:#ff8fb8;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--hv:"Arial Black","Helvetica Neue",Impact,system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-weight:600;background:var(--paper) radial-gradient(rgba(0,0,0,.09) 1.2px,transparent 1.2px) 0 0/18px 18px;color:var(--ink);min-height:100vh;padding-bottom:118px}
+.stripe{height:16px;background:repeating-linear-gradient(-45deg,var(--ink) 0 12px,var(--y) 12px 24px);border-bottom:3px solid var(--ink);padding-top:env(safe-area-inset-top)}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px;background:var(--y);border-bottom:3px solid var(--ink)}
+.hl,.hr{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:50px;height:50px;background:var(--ink);color:var(--y);display:grid;place-items:center;font-size:23px;flex:none;transform:rotate(-5deg);box-shadow:4px 4px 0 var(--pk)}
+.ttl{font:900 26px/1 var(--hv);text-transform:uppercase;letter-spacing:-1px}
+.sub{font:800 11px var(--mono);text-transform:uppercase;margin-top:5px;letter-spacing:.4px}
+.hb{width:46px;height:46px;border:3px solid var(--ink);background:#fff;color:var(--ink);font-size:18px;cursor:pointer;display:grid;place-items:center;box-shadow:4px 4px 0 var(--ink);transition:.08s}
+.hb:active,button.btn:active,.btn-action:active,.p-actions button:active,.scan-icon-box:active{transform:translate(4px,4px);box-shadow:none!important}
+.ticker{background:var(--ink);color:var(--y);overflow:hidden;white-space:nowrap;font:800 12px var(--mono);padding:7px 0;border-bottom:3px solid var(--ink)}
+.ticker span{display:inline-block;padding-left:100%;animation:mq 26s linear infinite}
+@keyframes mq{to{transform:translateX(-100%)}}
+main{max-width:560px;margin:0 auto;padding:30px 14px 10px}
+section{display:none}section.on{display:block;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+.stats,.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:26px}
+.stats>.st,.kpi{border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:10px 6px;text-align:center;background:var(--bl)}
+.stats>.st.g,.kpi.g{background:var(--gr)}.stats>.st.r,.kpi.r{background:var(--pk)}.kpi{background:var(--y)}.kpi.g{background:var(--gr)}.kpi.r{background:var(--pk)}
+.stats .st i,.kpi i{display:block;font-size:16px;margin-bottom:4px}
+.stats .st b,.kpi b{display:block;font:900 28px/1.1 var(--mono)}
+.stats .st span,.kpi span{font:800 10px var(--mono);text-transform:uppercase}
+.card{background:#fff;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:18px 16px 16px;margin-bottom:34px;position:relative}
+.h3{display:inline-flex;gap:8px;align-items:center;font:900 13px var(--hv);text-transform:uppercase;background:var(--y);border:3px solid var(--ink);padding:5px 10px;margin:-33px 0 14px -8px;transform:rotate(-1.5deg);box-shadow:3px 3px 0 var(--ink)}
+.h3+label{margin-top:0}
+label{display:block;font:800 11px var(--mono);text-transform:uppercase;letter-spacing:.6px;margin:14px 0 6px}label:first-child{margin-top:0}
+input,select{width:100%;padding:12px;font:700 16px var(--mono);border:3px solid var(--ink);border-radius:0;background:#fff;color:var(--ink);outline:none;transition:.1s}
+input:focus,select:focus{background:#fff6b0;box-shadow:4px 4px 0 var(--ink);transform:translate(-2px,-2px)}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.scan-container{display:flex;gap:12px;align-items:center;background:var(--bl);border:3px solid var(--ink);padding:12px;box-shadow:4px 4px 0 var(--ink)}
+.scan-icon-box{width:66px;height:66px;flex:none;background:var(--y);border:3px solid var(--ink);display:grid;place-items:center;font-size:27px;cursor:pointer;position:relative;overflow:hidden;box-shadow:3px 3px 0 var(--ink);transition:.08s}
+.scan-icon-box::after{content:"";position:absolute;left:0;right:0;height:3px;background:var(--rd);animation:scn 1.6s steps(8) infinite}
+@keyframes scn{0%,100%{top:8%}50%{top:86%}}
+.scan-inputs{flex:1;min-width:0}.scan-inputs input{font-size:20px;letter-spacing:1px}
+.barcode-mini{height:14px;margin-top:9px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 9px,var(--ink) 9px 12px,transparent 12px 14px)}
+.product-details{margin-top:16px;border:3px dashed var(--ink);padding:12px;background:var(--paper)}
+.p-title{font:900 20px/1.15 var(--hv);text-transform:uppercase;margin:4px 0 10px;word-break:break-word}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;gap:6px;align-items:center;font:800 12px var(--mono);padding:4px 8px;border:2px solid var(--ink);background:#fff}
+.g{--c:var(--gr)}.a{--c:var(--y)}.r{--c:var(--rd)}.z{--c:#cfcfcf}
+.chip.st,.sb{background:var(--c)}
+.pbar i,.bt i{background:var(--c) repeating-linear-gradient(-45deg,rgba(0,0,0,.2) 0 4px,transparent 4px 8px)}
+.units-grid{display:grid;grid-template-columns:repeat(3,1fr);border:3px solid var(--ink);margin-bottom:10px}
+button.seg{background:#fff;color:var(--ink);padding:11px;font:900 13px var(--hv);text-transform:uppercase;border:0;border-right:3px solid var(--ink);cursor:pointer}
+button.seg:last-child{border-right:0}button.seg.on{background:var(--ink);color:var(--y)}
+button.btn{padding:14px;font:900 15px var(--hv);text-transform:uppercase;border:3px solid var(--ink);color:var(--ink);background:var(--y);width:100%;margin-top:12px;cursor:pointer;box-shadow:5px 5px 0 var(--ink);transition:.08s}
+button.ghost{background:#fff}button.out{background:var(--rd)}
+.row .btn{margin-top:0;width:auto}.cam{background:var(--bl)!important}.gen{background:var(--pk)!important}
+.actions-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.btn-action{padding:16px 8px;border:3px solid var(--ink);color:var(--ink);font:900 20px var(--hv);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:6px 6px 0 var(--ink);transition:.08s}
+.btn-action i{font-size:22px}.btn-action span{font:800 10px var(--mono);text-transform:uppercase}
+.btn-kirim{background:var(--gr)}.btn-chiqim{background:var(--rd)}
+.msg{padding:12px;margin-top:16px;font:700 14px/1.5 system-ui;display:none;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);animation:pop .3s}
+.msg.ok{display:block;background:var(--gr)}.msg.err{display:block;background:var(--rd)}
+.bc img{width:100%;max-width:220px;display:block;margin:12px auto 0;border:3px solid var(--ink);background:#fff;padding:6px}
+.search{position:relative}.search i{position:absolute;left:14px;top:50%;transform:translateY(-50%)}.search input{padding-left:42px}
+a.lnk{color:var(--ink);font:800 12px var(--mono);text-transform:uppercase;text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--y);text-underline-offset:3px}
+.small{font:600 12px var(--mono);margin-top:4px;color:#444;word-break:break-word}
+#plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:22px}
+.p-item{animation:pop .4s both;margin:0;padding:14px}
+.p-header{display:flex;gap:10px;align-items:flex-start}
+input.pk{width:24px;height:24px;padding:0;margin-top:2px;flex:none;accent-color:var(--ink)}
+input.pk:focus{transform:none;box-shadow:none}
+.p-info{flex:1;min-width:0}.p-name{font:900 16px/1.2 var(--hv);text-transform:uppercase;word-break:break-word}
+.sb{flex:none;text-align:center;border:3px solid var(--ink);padding:4px 10px;min-width:66px;box-shadow:3px 3px 0 var(--ink)}
+.sb b{display:block;font:900 22px/1.1 var(--mono)}.sb span{font:800 9px var(--mono);text-transform:uppercase}
+.pbar,.bt{height:16px;border:3px solid var(--ink);background:#fff;margin:12px 0;overflow:hidden}
+.pbar i,.bt i{display:block;height:100%;border-right:3px solid var(--ink);animation:gw .8s steps(12)}
+@keyframes gw{from{width:0!important}}
+.p-actions{display:flex;gap:8px;flex-wrap:wrap}
+.p-actions button{border:3px solid var(--ink);background:#fff;color:var(--ink);padding:8px 10px;font:900 12px var(--hv);text-transform:uppercase;cursor:pointer;display:inline-flex;gap:6px;align-items:center;box-shadow:3px 3px 0 var(--ink);transition:.08s}
+.p-actions .quick-in{background:var(--gr)}.p-actions .quick-out{background:var(--rd)}.p-actions .inventar{background:var(--bl)}.p-actions .edit{background:var(--y)}.p-actions .del{background:var(--pk)}
+.p-actions .quick-in,.p-actions .quick-out{flex:1;justify-content:center}
+.bcimg{width:100%;max-width:200px;display:block;margin:14px auto 0;border:3px solid var(--ink);background:#fff;padding:6px}
+.mv{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:3px dashed var(--ink)}.mv:last-child{border-bottom:0;padding-bottom:0}
+.arr{width:42px;height:42px;flex:none;border:3px solid var(--ink);display:grid;place-items:center;font-size:16px;box-shadow:3px 3px 0 var(--ink)}
+.mv.in .arr{background:var(--gr)}.mv.out .arr{background:var(--rd)}
+.mb{flex:1;min-width:0}.mb b{display:block;font:900 14px var(--hv);text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mq{text-align:right}.mq b{font:900 20px var(--mono)}.mq span{display:block;font:700 11px var(--mono)}
+.empty{text-align:center;font:800 13px var(--mono);text-transform:uppercase;padding:26px 10px;border:3px dashed var(--ink);background:#fff}.empty i{display:block;font-size:34px;margin-bottom:8px}
+.card.empty{box-shadow:none;margin-bottom:22px}
+.bar-row{display:flex;align-items:center;gap:10px;margin:12px 0;font:700 12px var(--mono)}.bn{width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:uppercase}.bt{flex:1;margin:0;height:20px}.bv{width:54px;text-align:right;font-weight:900;font-size:14px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:stretch;background:#fff;border-top:3px solid var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-right:3px solid var(--ink);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:900 10px var(--hv);text-transform:uppercase;color:var(--ink);padding:10px 0;cursor:pointer}
+nav button:last-child{border-right:0}nav button i{font-size:19px}nav button.on{background:var(--ink);color:var(--y)}
+nav button.cam-btn{flex:none;width:80px;margin:-24px 6px 0;border:3px solid var(--ink);background:var(--y);box-shadow:5px 5px 0 var(--ink)}
+nav button.cam-btn i{font-size:27px}
+#modal_bg{position:fixed;inset:0;background:rgba(17,17,17,.62) radial-gradient(rgba(255,214,10,.35) 1.5px,transparent 1.5px) 0 0/14px 14px;z-index:100;display:none;place-items:center;padding:14px}
+#modal_box{background:#fff;width:100%;max-width:440px;border:3px solid var(--ink);box-shadow:10px 10px 0 var(--ink);padding:18px;animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
+#m_title{font:900 17px var(--hv);text-transform:uppercase;margin-bottom:14px;background:var(--y);border:3px solid var(--ink);padding:7px 10px}
+#cam{position:fixed;inset:0;background:var(--ink);z-index:150;display:none;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));gap:12px}
+#cam_msg{color:var(--y);font:800 13px var(--mono);text-transform:uppercase;text-align:center}
+.cframe{flex:1;position:relative;border:3px solid var(--y);min-height:0;background:#000;overflow:hidden}
+#cam video{width:100%;height:100%;object-fit:cover}
+.reticle{position:absolute;inset:26% 10%;border:3px dashed var(--y);box-shadow:0 0 0 999px rgba(0,0,0,.45)}
+.reticle i{position:absolute;left:0;right:0;height:4px;background:var(--rd);animation:scn 1.6s steps(10) infinite}
+#cam .row .btn{margin:0;width:auto}
+#toast{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-30px) rotate(-1deg);max-width:92%;display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--y);padding:12px 16px;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--pk);z-index:1000;font:800 14px var(--mono);opacity:0;transition:.25s;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0) rotate(-1deg)}#toast.err{background:var(--rd);color:var(--ink)}
+@media(min-width:900px){
+ body{padding:0 0 40px 232px}
+ nav{top:0;bottom:0;right:auto;width:232px;flex-direction:column;border-top:0;border-right:3px solid var(--ink);background:var(--ink);padding:18px 14px;gap:12px}
+ nav button,nav button:last-child{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;font-size:14px;padding:14px;border:3px solid var(--ink);background:transparent;color:#fff}
+ nav button.on{background:var(--y);color:var(--ink);border-color:var(--y)}
+ nav button.cam-btn{width:auto;margin:4px 0 12px;order:-1;background:var(--y);color:var(--ink);border-color:var(--y);box-shadow:5px 5px 0 var(--pk)}
+ main{max-width:1180px;padding:36px 32px 10px}
+ #scan.on{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:0 30px;align-items:start}#scan .stats{grid-column:1/-1}
+ #profile.on{display:grid;grid-template-columns:1fr 1fr;gap:0 30px;align-items:start}#profile .kpis,#profile>.empty{grid-column:1/-1}
+ #log{max-width:780px}
+}
 </style>
 </head>
 <body>
 <div id="toast"></div>
-<header>
-  <div class="header-left">
-    <button class="back-btn" onclick="switchSection('scan')">←</button>
-    <div class="ttl">Ombor Boshqaruvi</div>
-  </div>
-  <button id="snd" class="snd" onclick="toggleSnd()">🔊</button>
+<div class="stripe"></div>
+<header class="hd">
+  <div class="hl"><div class="logo"><i class="fa-solid fa-boxes-packing"></i></div><div><div class="ttl" id="h_t">Ombor Pro</div><div class="sub" id="h_s">Skaner va bosh sahifa</div></div></div>
+  <div class="hr"><button id="snd" class="hb" onclick="toggleSnd()">🔊</button><button class="hb" onclick="switchSection('add')" title="Yangi tovar"><i class="fa-solid fa-plus"></i></button></div>
 </header>
+<div class="ticker"><span>★ OMBOR PRO ★ SKANERLANG ★ KIRIM ★ CHIQIM ★ INVENTARIZATSIYA ★ PECHAT ★ HAR BIR DONA HISOBDA ★ OMBOR PRO ★ SKANERLANG ★ KIRIM ★ CHIQIM ★</span></div>
 
 <nav>
-  <button data-t="scan" class="on" onclick="switchSection('scan')"><span class="ic"><i class="fa-solid fa-table-cells-large"></i></span><span>Dashboard</span></button>
-  <button data-t="list" onclick="switchSection('list')"><span class="ic"><i class="fa-solid fa-boxes-stacked"></i></span><span>Inventory</span></button>
-  <button data-t="scan_tab" onclick="switchSection('scan')"><span class="ic"><i class="fa-solid fa-barcode"></i></span><span>Scanner</span></button>
-  <button data-t="log" onclick="switchSection('log')"><span class="ic"><i class="fa-solid fa-clock-rotate-left"></i></span><span>History</span></button>
-  <button data-t="profile" onclick="switchSection('profile')"><span class="ic"><i class="fa-solid fa-chart-pie"></i></span><span>Stats</span></button>
+  <button data-t="scan" class="on"><i class="fa-solid fa-house"></i><span>Bosh</span></button>
+  <button data-t="list"><i class="fa-solid fa-boxes-stacked"></i><span>Ombor</span></button>
+  <button class="cam-btn" onclick="switchSection('scan');camScan()" aria-label="Skaner"><i class="fa-solid fa-barcode"></i><span>Skaner</span></button>
+  <button data-t="log"><i class="fa-solid fa-clock-rotate-left"></i><span>Jurnal</span></button>
+  <button data-t="profile"><i class="fa-solid fa-chart-pie"></i><span>Hisobot</span></button>
 </nav>
 
-<button class="fab" onclick="switchSection('add')" title="Yangi tovar qo'shish">+</button>
-
 <main>
-
 <section id="scan" class="on">
+  <div class="stats">
+    <div class="st"><i class="fa-solid fa-cubes"></i><b id="h_types">0</b><span>Tovar turi</span></div>
+    <div class="st g"><i class="fa-solid fa-warehouse"></i><b id="h_total">0</b><span>Jami dona</span></div>
+    <div class="st r"><i class="fa-solid fa-triangle-exclamation"></i><b id="h_low">0</b><span>Kam qolgan</span></div>
+  </div>
   <div class="card">
-    <label>Scan Barcode</label>
-    
+    <div class="h3"><i class="fa-solid fa-barcode"></i> Skaner</div>
+    <label>Shtrix-kod</label>
     <div class="scan-container">
-      <div class="scan-icon-box" onclick="camScan()" style="cursor:pointer;" title="Kamerani ochish">
-        <i class="fa-solid fa-camera"></i>
-      </div>
+      <div class="scan-icon-box" onclick="camScan()" title="Kamerani ochish"><i class="fa-solid fa-camera"></i></div>
       <div class="scan-inputs">
-        <input id="s_code" inputmode="numeric" placeholder="Shtrix-kodni o'qish">
-        <div class="barcode-mini">
-          <span>Shtrix-kod</span>
-          <span>|||||||</span>
-        </div>
+        <input id="s_code" inputmode="numeric" placeholder="SKANERLANG / YOZING">
+        <div class="barcode-mini"></div>
       </div>
     </div>
-
-    <label>Product Details</label>
     <div class="product-details" id="prod_details_box">
-      <div>Mahsulot nomi</div>
-      <div class="p-title" id="p_name_disp">Tanlanmagan / Kiritilmagan</div>
-      <div id="p_meta_disp" style="font-size:13px; color:#64748b;">
-        Sku: —<br>Location: —<br>1 dona og‘irligi: — g
-      </div>
+      <div class="small" style="margin:0">MAHSULOT</div>
+      <div class="p-title" id="p_name_disp">Tanlanmagan</div>
+      <div class="chips" id="p_meta_disp"><span class="chip"><i class="fa-solid fa-circle-info"></i>Kodni skanerlang</span></div>
     </div>
-
-    <label>Miqdori va Birlik</label>
+    <label>Miqdor birligi</label>
     <div class="units-grid">
-      <button class="seg on" id="u_pk" onclick="setUnit('package')">[Qadoq]</button>
+      <button class="seg on" id="u_pk" onclick="setUnit('package')">Qadoq</button>
       <button class="seg" id="u_pc" onclick="setUnit('piece')">Dona</button>
       <button class="seg" id="u_gr" onclick="setUnit('grams')">Gramm</button>
     </div>
-
-    <input id="s_pk" type="number" step="any" min="0" value="1" inputmode="decimal" style="margin-top:6px;">
-
+    <input id="s_pk" type="number" step="any" min="0" value="1" inputmode="decimal">
     <div class="actions-grid">
-      <button class="btn-action btn-kirim" onclick="scan('IN')">
-        + KIRIM
-        <span>+ Stock</span>
-      </button>
-      <button class="btn-action btn-chiqim" onclick="scan('OUT')">
-        - CHIQIM
-        <span>- Stock</span>
-      </button>
+      <button class="btn-action btn-kirim" onclick="scan('IN')"><i class="fa-solid fa-arrow-down"></i>KIRIM<span>omborga qo‘shish</span></button>
+      <button class="btn-action btn-chiqim" onclick="scan('OUT')"><i class="fa-solid fa-arrow-up"></i>CHIQIM<span>ombordan olish</span></button>
     </div>
-    <button class="btn" style="background:#7c3aed; margin-top:8px;" onclick="openCurrentStockEdit()">
-      📋 Topilgan tovarni sonini to'g'rilash (Inventarizatsiya)
-    </button>
+    <button class="btn ghost" onclick="openCurrentStockEdit()"><i class="fa-solid fa-clipboard-check"></i> Inventarizatsiya</button>
     <div id="s_msg" class="msg"></div>
   </div>
-
-  <div class="card">
-    <div style="font-size:14px; font-weight:700; margin-bottom:6px; color:#1e293b;">Oxirgi harakatlar</div>
-    <div id="mv"></div>
-  </div>
+  <div class="card"><div class="h3"><i class="fa-solid fa-bolt"></i> Oxirgi harakatlar</div><div id="mv"></div></div>
 </section>
 
 <section id="add">
   <div class="card">
-    <h3 style="font-size:16px; font-weight:700; margin-bottom:8px; color:#0f172a;">📦 Yangi Tovar Qo'shish</h3>
-    
+    <div class="h3"><i class="fa-solid fa-box-open"></i> Yangi tovar</div>
     <label>Tovar nomi</label>
     <input id="a_name" placeholder="Masalan: Kalit 5mm">
-    
     <label>Shtrix-kod</label>
     <div class="row" style="align-items:center">
-      <input id="a_code" inputmode="numeric" placeholder="Avtomatik yaratish uchun bo‘sh qoldiring" style="flex:2">
+      <input id="a_code" inputmode="numeric" placeholder="Bo‘sh = avtomatik" style="flex:2">
       <button class="btn cam" onclick="camAdd()"><i class="fa-solid fa-camera"></i></button>
-      <button class="btn gen" onclick="genCode()">🔄 Kod</button>
+      <button class="btn gen" onclick="genCode()"><i class="fa-solid fa-wand-magic-sparkles"></i> Kod</button>
     </div>
     <div class="bc"><img id="a_prev" alt="" style="display:none"></div>
-    
     <div class="row">
       <div><label>Qadoqda necha dona</label><input id="a_pk" type="number" min="1" value="1"></div>
       <div><label>Boshlang‘ich qoldiq</label><input id="a_stock" type="number" min="0" value="0"></div>
     </div>
-    
-    <label>1 donasining og‘irligi (grammda)</label>
+    <label>1 dona og‘irligi (gramm)</label>
     <input id="a_weight" type="number" step="any" min="0" placeholder="12.5">
-    
     <label>Joyi (ixtiyoriy)</label>
     <input id="a_loc" placeholder="A-03-B">
-    
-    <button class="btn" onclick="addProduct()">💾 Saqlash</button>
+    <button class="btn" onclick="addProduct()"><i class="fa-solid fa-floppy-disk"></i> Saqlash</button>
     <div id="a_msg" class="msg"></div>
   </div>
 </section>
 
 <section id="list">
   <div class="card">
-    <input id="q" placeholder="🔎 Qidirish...">
-    <div class="row" style="margin-top:8px;align-items:center">
+    <div class="h3"><i class="fa-solid fa-magnifying-glass"></i> Qidiruv</div>
+    <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="q" placeholder="Nom, kod yoki joy"></div>
+    <div class="row" style="margin-top:12px;align-items:center">
       <select id="pdf_cols">
-        <option value="3">3 ustunli</option>
-        <option value="4">4 ustunli</option>
-        <option value="5" selected>5 ustunli (Tavsiya)</option>
-        <option value="6">6 ustunli</option>
+        <option value="3">3 ustunli</option><option value="4">4 ustunli</option>
+        <option value="5" selected>5 ustunli (Tavsiya)</option><option value="6">6 ustunli</option>
       </select>
-      <button class="btn" id="pdf_btn" style="margin:0;flex:1.4" onclick="openPdf()">🖨 Pechat</button>
+      <button class="btn" id="pdf_btn" style="flex:1.4" onclick="openPdf()">🖨 Pechat</button>
     </div>
-    <div class="small" style="margin-top:8px">
-      <a class="lnk" href="#" onclick="pickAll(true);return false">Hammasini tanlash</a> •
+    <div class="small" style="margin-top:12px">
+      <a class="lnk" href="#" onclick="pickAll(true);return false">Hammasini tanlash</a> &nbsp;
       <a class="lnk" href="#" onclick="pickAll(false);return false">Bekor qilish</a>
     </div>
   </div>
@@ -292,63 +222,45 @@
 
 <section id="log">
   <div class="card" id="logbox"></div>
-  <button class="btn out" onclick="clearLog()" style="margin-top:8px;background:#dc2626;color:#fff;">🧹 Jurnalni tozalash</button>
+  <button class="btn out" onclick="clearLog()"><i class="fa-solid fa-broom"></i> Jurnalni tozalash</button>
 </section>
 
-<section id="profile">
-  <div class="card" style="text-align:center; padding:18px;">
-    <div class="small">Yuklanmoqda...</div>
-  </div>
-</section>
+<section id="profile"><div class="card empty"><i class="fa-solid fa-spinner fa-spin"></i>Yuklanmoqda...</div></section>
 </main>
 
-<!-- TAHRIRLASH VA INVENTARIZATSIYA MODALI -->
 <div id="modal_bg">
   <div id="modal_box">
-    <h3 id="m_title" style="font-size:16px; font-weight:700; margin-bottom:10px; color:#1e293b;">✏️ Tovarni tahrirlash</h3>
+    <h3 id="m_title">✏️ Tovarni tahrirlash</h3>
     <input type="hidden" id="m_id">
-    
     <div id="edit_fields">
-      <label>Tovar nomi</label>
-      <input id="m_name" placeholder="Tovar nomi">
-      
-      <label>Joyi (Javon / Qator)</label>
-      <input id="m_loc" placeholder="A-03-B">
-      
+      <label>Tovar nomi</label><input id="m_name" placeholder="Tovar nomi">
+      <label>Joyi (javon / qator)</label><input id="m_loc" placeholder="A-03-B">
       <div class="row">
-        <div>
-          <label>1 dona og‘irligi (g)</label>
-          <input id="m_weight" type="number" step="any" min="0" placeholder="12.5">
-        </div>
-        <div>
-          <label>Qadoqda nechta</label>
-          <input id="m_pkg" type="number" min="1" placeholder="1">
-        </div>
+        <div><label>1 dona og‘irligi (g)</label><input id="m_weight" type="number" step="any" min="0" placeholder="12.5"></div>
+        <div><label>Qadoqda nechta</label><input id="m_pkg" type="number" min="1" placeholder="1"></div>
       </div>
     </div>
-
     <div id="stock_fields" style="display:none;">
-      <label>Haqiqiy miqdori (Inventarizatsiya)</label>
-      <input id="m_new_stock" type="number" min="0" placeholder="Yangi qoldiqni kiriting">
-      <div class="small" style="margin-top:4px; color:#64748b;">Ombordagi haqiqiy sonini shu yerga yozib o'rnating.</div>
+      <label>Haqiqiy miqdori</label>
+      <input id="m_new_stock" type="number" min="0" placeholder="Yangi qoldiq">
+      <div class="small">Ombordagi haqiqiy sonni yozing — jurnalga tuzatish sifatida saqlanadi.</div>
     </div>
-
-    <div class="row" style="margin-top:12px;">
-      <button class="btn" style="background:#64748b;margin:0;" onclick="closeModal()">Bekor qilish</button>
-      <button class="btn" id="m_save_btn" style="margin:0;background:#16a34a;" onclick="saveModal()">💾 Saqlash</button>
+    <div class="row" style="margin-top:16px">
+      <button class="btn ghost" style="margin:0" onclick="closeModal()">Bekor</button>
+      <button class="btn" id="m_save_btn" style="margin:0" onclick="saveModal()"><i class="fa-solid fa-floppy-disk"></i> Saqlash</button>
     </div>
   </div>
 </div>
 
 <div id="cam">
   <div id="cam_msg">Kamerani shtrix-kodga qarating</div>
-  <video id="cam_v" playsinline muted></video>
+  <div class="cframe"><video id="cam_v" playsinline muted></video><div class="reticle"><i></i></div></div>
   <div class="row">
-    <button class="btn" style="background:#d97706; margin:0; flex:0 0 100px" onclick="toggleTorch()">🔦 Chiroq</button>
+    <button class="btn" style="flex:0 0 118px" onclick="toggleTorch()">🔦 Chiroq</button>
     <input id="cam_man" inputmode="numeric" placeholder="Kodni yozing">
-    <button class="btn" style="margin:0;flex:0 0 80px" onclick="camManual()">OK</button>
+    <button class="btn" style="flex:0 0 76px" onclick="camManual()">OK</button>
   </div>
-  <button class="btn out" onclick="closeScanner()" style="background:#dc2626;color:#fff;">✖ Yopish</button>
+  <button class="btn out" onclick="closeScanner()"><i class="fa-solid fa-xmark"></i> Yopish</button>
 </div>
 
 <script>
@@ -379,10 +291,10 @@ function playBeep(success = true) {
 
 function showToast(text, type = 'ok') {
   const t = $("toast");
-  t.textContent = text;
-  t.style.background = type === 'err' ? '#dc2626' : '#0f172a';
-  t.classList.add("show");
-  setTimeout(() => t.classList.remove("show"), 3000);
+  t.innerHTML = '<i class="fa-solid ' + (type === 'err' ? 'fa-circle-exclamation' : 'fa-circle-check') + '"></i><span></span>';
+  t.querySelector("span").textContent = text;
+  t.className = "show " + type;
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 3000);
 }
 
 async function api(url, opt) {
@@ -401,51 +313,26 @@ function show(el, html, ok) {
   el.style.display = "block";
 }
 
-function switchSection(secId) {
-  document.querySelectorAll("nav button, section").forEach(e => e.classList.remove("on"));
+const TITLES={scan:["Ombor Pro","Skaner va bosh sahifa"],list:["Ombor","Barcha tovarlar"],add:["Yangi tovar","Ma’lumotlarni kiriting"],log:["Jurnal","Kirim va chiqimlar tarixi"],profile:["Hisobot","Qoldiqlar tahlili"]};
+const LOW=10,nf=n=>Number(n).toLocaleString("ru-RU"),lv=n=>n<=0?"z":n<=LOW?"r":n<=LOW*3?"a":"g";
+function switchSection(secId){
+  document.querySelectorAll("nav button[data-t], section").forEach(e=>e.classList.remove("on"));
   $(secId).classList.add("on");
-  const btn = document.querySelector(`nav button[data-t="${secId}"]`);
-  if (btn) btn.classList.add("on");
-  
-  if (secId === "list") loadList();
-  if (secId === "log") loadLog();
-  if (secId === "scan") loadMoves();
-  if (secId === "profile") loadStats();
+  const b=document.querySelector(`nav button[data-t="${secId}"]`); if(b)b.classList.add("on");
+  const t=TITLES[secId]||TITLES.scan; $("h_t").textContent=t[0]; $("h_s").textContent=t[1];
+  scrollTo({top:0,behavior:"smooth"});
+  if(secId==="list")loadList(); if(secId==="log")loadLog(); if(secId==="scan"){loadMoves();loadHero();} if(secId==="profile")loadStats();
 }
-
-document.querySelectorAll("nav button").forEach(b => {
-  if (!b.dataset.t) return;
-  b.onclick = () => switchSection(b.dataset.t);
-});
-
-async function loadStats() {
-  try {
-    const products = await api("/api/products");
-    const activeProducts = products.filter(p => p.stock > 0);
-    const totalStock = products.reduce((acc, p) => acc + p.stock, 0);
-    
-    $("profile").innerHTML = `
-      <div class="card" style="padding:16px;">
-        <h3 style="font-size:16px; font-weight:800; color:#0f172a; margin-bottom:12px;"><i class="fa-solid fa-boxes-stacked"></i> Aktiv Tovarlar Ro'yxati</h3>
-        <div style="font-size:13px; color:#64748b; margin-bottom:4px;">Tovar turlari: <b>${activeProducts.length} ta</b></div>
-        <div style="font-size:13px; color:#64748b; margin-bottom:12px;">Jami qoldiq miqdori: <b>${totalStock} dona</b></div>
-        
-        <div style="display:flex; flex-direction:column; gap:8px; max-height:350px; overflow-y:auto;">
-          ${activeProducts.map(p => `
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center;">
-              <div>
-                <div style="font-weight:700; font-size:14px; color:#1e293b;">${esc(p.name)}</div>
-                <div style="font-size:12px; color:#64748b;">Kod: ${esc(p.barcode)} • Joy: ${esc(p.location || 'A-03-B')}</div>
-              </div>
-              <div style="font-weight:800; font-size:15px; color:#16a34a;">${p.stock} dona</div>
-            </div>
-          `).join("") || '<div class="small" style="text-align:center; padding:10px;">Aktiv tovarlar topilmadi</div>'}
-        </div>
-      </div>
-    `;
-  } catch(e) {
-    $("profile").innerHTML = `<div class="card small">Ma'lumotlarni yuklab bo'lmadi.</div>`;
-  }
+document.querySelectorAll("nav button[data-t]").forEach(b=>b.onclick=()=>switchSection(b.dataset.t));
+function cnt(el,to){const t0=performance.now();(function f(n){const k=Math.min(1,(n-t0)/700);el.textContent=nf(Math.round(to*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(f)})(t0)}
+async function loadHero(){try{const ps=await api("/api/products");cnt($("h_types"),ps.length);cnt($("h_total"),ps.reduce((a,p)=>a+p.stock,0));cnt($("h_low"),ps.filter(p=>p.stock<=LOW).length)}catch(e){}}
+async function loadStats(){
+  try{
+    const ps=await api("/api/products"),tot=ps.reduce((a,p)=>a+p.stock,0),low=ps.filter(p=>p.stock<=LOW).sort((a,b)=>a.stock-b.stock),mx=Math.max(1,...ps.map(p=>p.stock)),top=[...ps].sort((a,b)=>b.stock-a.stock).slice(0,12);
+    $("profile").innerHTML=`<div class="kpis"><div class="kpi"><i class="fa-solid fa-cubes"></i><b>${nf(ps.length)}</b><span>Tovar turi</span></div><div class="kpi g"><i class="fa-solid fa-warehouse"></i><b>${nf(tot)}</b><span>Jami dona</span></div><div class="kpi r"><i class="fa-solid fa-triangle-exclamation"></i><b>${low.length}</b><span>Kam qolgan</span></div></div>
+    <div class="card"><div class="h3"><i class="fa-solid fa-ranking-star"></i> Eng ko‘p qoldiq</div>${top.map(p=>`<div class="bar-row"><div class="bn">${esc(p.name)}</div><div class="bt"><i class="${lv(p.stock)}" style="width:${Math.max(3,p.stock/mx*100)}%"></i></div><div class="bv">${nf(p.stock)}</div></div>`).join("")||'<div class="empty"><i class="fa-solid fa-box-open"></i>Tovar yo‘q</div>'}</div>
+    <div class="card"><div class="h3"><i class="fa-solid fa-bell"></i> Kam qolganlar</div>${low.map(p=>`<div class="mv out"><div class="arr"><i class="fa-solid fa-triangle-exclamation"></i></div><div class="mb"><b>${esc(p.name)}</b><div class="small">${esc(p.location||"Joy ko‘rsatilmagan")}</div></div><div class="mq"><b>${nf(p.stock)}</b><span>dona</span></div></div>`).join("")||'<div class="empty"><i class="fa-solid fa-circle-check"></i>Hammasi yetarli</div>'}</div>`;
+  }catch(e){$("profile").innerHTML='<div class="card empty"><i class="fa-solid fa-plug-circle-xmark"></i>Ma’lumotni yuklab bo‘lmadi</div>'}
 }
 
 function preview(code) {
@@ -537,7 +424,7 @@ async function saveModal() {
     if (isNaN(newStock) || newStock < 0) { alert("To'g'ri miqdor kiriting!"); return; }
 
     try {
-      await post("/api/products/" + id + "/inventory", { newStock });
+      await put("/api/products/" + id, { stock: newStock });
       showToast(`Inventarizatsiya saqlandi. Qoldiq: ${newStock} dona`);
       closeModal();
       loadList();
@@ -599,14 +486,14 @@ async function checkCode(code) {
     currentFoundProduct = p;
     playBeep(true);
     $("p_name_disp").textContent = p.name;
-    $("p_meta_disp").innerHTML = `Sku: ${p.barcode}<br>Location: ${p.location || 'A-03-B'}<br><b>1 dona og‘irligi:</b> ${p.weightPerPiece || 0} g<br><b>Qoldiq:</b> ${p.stock} dona`;
+    $("p_meta_disp").innerHTML = `<span class="chip"><i class="fa-solid fa-barcode"></i>${esc(p.barcode)}</span><span class="chip"><i class="fa-solid fa-location-dot"></i>${esc(p.location || "—")}</span><span class="chip"><i class="fa-solid fa-box"></i>${p.packageQty || 1} dona/qadoq</span><span class="chip st ${lv(p.stock)}">${nf(p.stock)} dona</span>`;
     show(msg, `✅ <b>Topildi:</b> ${esc(p.name)} (${p.stock} dona)`, true);
     $("s_pk").focus(); $("s_pk").select();
   } catch (e) {
     currentFoundProduct = null;
     playBeep(false);
     $("p_name_disp").textContent = "Topilmadi";
-    $("p_meta_disp").innerHTML = "Sku: —<br>Location: —<br>1 dona og‘irligi: — g";
+    $("p_meta_disp").innerHTML = '<span class="chip"><i class="fa-solid fa-circle-xmark"></i>Kod bazada topilmadi</span>';
     show(msg, `❌ ${e.message}`, false);
   }
 }
@@ -653,23 +540,22 @@ async function scan(action) {
 }
 
 function moveRow(x) {
-  const inn = x.action === "IN";
-  return `<div class="mv ${inn ? "in" : "out"}"><div class="arr">${inn ? "▲" : "▼"}</div>
-    <div class="mb"><b>${esc(x.productName)}</b>
-    <div class="small">${inn ? "KIRIM" : "CHIQIM"}: ${x.quantity} dona (${x.note || ''})</div>
-    <div class="small">Qoldiq: ${x.before} ➔ ${x.after} dona</div></div></div>`;
+  const inn = x.action === "IN", tm = new Date(x.date).toLocaleString("ru-RU", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"});
+  return `<div class="mv ${inn ? "in" : "out"}"><div class="arr"><i class="fa-solid ${inn ? "fa-arrow-down" : "fa-arrow-up"}"></i></div>
+    <div class="mb"><b>${esc(x.productName)}</b><div class="small">${esc(x.note || (inn ? "Kirim" : "Chiqim"))} · ${tm}</div></div>
+    <div class="mq"><b>${inn ? "+" : "−"}${nf(x.quantity)}</b><span>${nf(x.before)} → ${nf(x.after)}</span></div></div>`;
 }
 async function loadMoves() {
   try {
     const m = await api("/api/movements?limit=10");
-    $("mv").innerHTML = m.map(x => moveRow(x)).join("") || '<div class="small">Hali harakat yo‘q</div>';
+    $("mv").innerHTML = m.map(x => moveRow(x)).join("") || '<div class="empty"><i class="fa-regular fa-folder-open"></i>Hali harakat yo‘q</div>';
   } catch(e) {}
 }
 
 async function loadLog() {
   try {
     const m = await api("/api/movements?limit=500");
-    $("logbox").innerHTML = m.map(x => moveRow(x)).join("") || '<div class="small">Hali harakat yo‘q</div>';
+    $("logbox").innerHTML = m.map(x => moveRow(x)).join("") || '<div class="empty"><i class="fa-regular fa-folder-open"></i>Hali harakat yo‘q</div>';
   } catch(e) {}
 }
 
@@ -698,28 +584,28 @@ function openPdf() {
 
 async function loadList() {
   try {
-    const q = encodeURIComponent($("q").value.trim());
-    const list = await api("/api/products?q=" + q);
-    $("plist").innerHTML = list.map(p => `
-      <div class="card p-item">
+    const list = await api("/api/products?q=" + encodeURIComponent($("q").value.trim()));
+    window._pl = list;
+    $("plist").innerHTML = list.map((p, i) => {
+      const L = lv(p.stock), pc = Math.min(100, Math.max(3, p.stock / (LOW * 5) * 100));
+      return `<div class="card p-item" style="animation-delay:${Math.min(i, 10) * 0.04}s">
         <div class="p-header">
-          <input type="checkbox" class="pk" data-id="${esc(p.id)}" ${picked.has(p.id) ? "checked" : ""}
-            onchange="pickToggle(this.dataset.id, this.checked)" style="width:20px;height:20px;margin-top:4px;cursor:pointer;">
-          <div class="p-info">
-            <div class="p-name">${esc(p.name)}</div>
-            <div class="p-stock">Qoldiq: ${p.stock} dona</div>
-            <div class="small">Kod: ${esc(p.barcode)} • Joy: ${esc(p.location || 'A-03-B')} • <b>1 dona: ${p.weightPerPiece || 0}g</b></div>
-          </div>
-          <div class="p-actions">
-            <button class="quick-in" onclick="quickScan('${esc(p.barcode)}', 'IN')" title="Tezkor Kirim (+1)">+ Kirim</button>
-            <button class="quick-out" onclick="quickScan('${esc(p.barcode)}', 'OUT')" title="Tezkor Chiqim (-1)">- Chiqim</button>
-            <button class="inventar" onclick="openInventarModal('${p.id}', '${esc(p.name)}', ${p.stock})" title="Inventarizatsiya (Soni to'g'rilash)">📋 Tahrir</button>
-            <button class="edit" onclick="openEditModal('${p.id}', '${esc(p.name)}', '${esc(p.location || '')}', ${p.weightPerPiece || 0}, ${p.packageQty || 1})">✏️</button>
-            <button class="del" onclick="deleteProduct('${p.id}', '${esc(p.name)}')">🗑</button>
-          </div>
+          <input type="checkbox" class="pk" data-id="${esc(p.id)}" ${picked.has(p.id) ? "checked" : ""} onchange="pickToggle(this.dataset.id, this.checked)">
+          <div class="p-info"><div class="p-name">${esc(p.name)}</div>
+            <div class="small"><i class="fa-solid fa-barcode"></i> ${esc(p.barcode)}${p.location ? ` · <i class="fa-solid fa-location-dot"></i> ${esc(p.location)}` : ""} · ${p.packageQty || 1} dona/qadoq</div></div>
+          <div class="sb ${L}"><b>${nf(p.stock)}</b><span>dona</span></div>
         </div>
-        <img src="/api/products/${esc(p.id)}/barcode.svg" alt="" style="width:100%;max-width:200px;display:block;margin:4px auto;background:#fff" onerror="this.style.display='none'">
-      </div>`).join("") || '<div class="card small">Tovar topilmadi</div>';
+        <div class="pbar"><i class="${L}" style="width:${pc}%"></i></div>
+        <div class="p-actions">
+          <button class="quick-in" onclick="quickScan(_pl[${i}].barcode,'IN')"><i class="fa-solid fa-plus"></i> Kirim</button>
+          <button class="quick-out" onclick="quickScan(_pl[${i}].barcode,'OUT')"><i class="fa-solid fa-minus"></i> Chiqim</button>
+          <button class="inventar" title="Inventarizatsiya" onclick="openInventarModal(_pl[${i}].id,_pl[${i}].name,_pl[${i}].stock)"><i class="fa-solid fa-clipboard-check"></i></button>
+          <button class="edit" title="Tahrirlash" onclick="openEditModal(_pl[${i}].id,_pl[${i}].name,_pl[${i}].location||'',_pl[${i}].weightPerPiece||0,_pl[${i}].packageQty||1)"><i class="fa-solid fa-pen"></i></button>
+          <button class="del" title="O‘chirish" onclick="deleteProduct(_pl[${i}].id,_pl[${i}].name)"><i class="fa-solid fa-trash"></i></button>
+        </div>
+        <img class="bcimg" src="/api/products/${esc(p.id)}/barcode.svg" alt="" onerror="this.style.display='none'">
+      </div>`;
+    }).join("") || '<div class="card empty"><i class="fa-solid fa-box-open"></i>Tovar topilmadi</div>';
     updPdfBtn();
   } catch(e) {}
 }
@@ -778,7 +664,7 @@ function camManual() { const c = $("cam_man").value.trim(); if (c) { found(c); $
 function camScan() { openScanner(code => { $("s_code").value = code; checkCode(code); }); }
 function camAdd() { openScanner(code => { $("a_code").value = code; preview(code); playBeep(true); }); }
 
-loadMoves();
+loadMoves();loadHero();
 </script>
 </body>
 </html>
