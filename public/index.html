@@ -177,7 +177,7 @@ nav button.cam-btn i{font-size:27px}
     </div>
     <label>Miqdor birligi</label>
     <div class="units-grid">
-      <button class="seg on" id="u_pk" onclick="setUnit('package')">Qadoq</button>
+      <button class="seg on" id="u_pk" onclick="setUnit('package')">upakovka</button>
       <button class="seg" id="u_pc" onclick="setUnit('piece')">Dona</button>
       <button class="seg" id="u_gr" onclick="setUnit('grams')">Gramm</button>
     </div>
@@ -205,7 +205,7 @@ nav button.cam-btn i{font-size:27px}
     </div>
     <div class="bc"><img id="a_prev" alt="" style="display:none"></div>
     <div class="row">
-      <div><label>Qadoqda necha dona</label><input id="a_pk" type="number" min="1" value="1"></div>
+      <div><label>upakovkada necha dona</label><input id="a_pk" type="number" min="1" value="1"></div>
       <div><label>Boshlang‘ich qoldiq</label>
         <div class="calc-wrap"><input id="a_stock" type="text" inputmode="decimal" value="0" autocomplete="off" placeholder="12*50+30"><button type="button" class="calc-btn" onclick="document.getElementById('a_kp').classList.toggle('on')" title="Kalkulyator"><i class="fa-solid fa-calculator"></i></button></div>
         <div class="calc-hint" id="a_stock_hint"></div></div>
@@ -256,7 +256,7 @@ nav button.cam-btn i{font-size:27px}
       <label>Joyi (javon / qator)</label><input id="m_loc" placeholder="A-03-B">
       <div class="row">
         <div><label>1 dona og‘irligi (g)</label><input id="m_weight" type="number" step="any" min="0" placeholder="12.5"></div>
-        <div><label>Qadoqda nechta</label><input id="m_pkg" type="number" min="1" placeholder="1"></div>
+        <div><label>upakovkada nechta</label><input id="m_pkg" type="number" min="1" placeholder="1"></div>
       </div>
     </div>
     <div id="stock_fields" style="display:none;">
@@ -444,7 +444,7 @@ function kp(k) {
 (function () {
   const g = $("a_kp");
   [["C","cl"],["(",""],[")",""],["⌫","cl"],["7",""],["8",""],["9",""],["÷","op"],["4",""],["5",""],["6",""],["×","op"],["1",""],["2",""],["3",""],["−","op"],["0",""],["00",""],[".",""],["+","op"],
-   ["Q","wide q","× qadoq"],["=","wide eq","= Hisobla"]].forEach(([k, c, t]) => {
+   ["Q","wide q","× upakovka"],["=","wide eq","= Hisobla"]].forEach(([k, c, t]) => {
     const b = document.createElement("button"); b.type = "button"; b.textContent = t || k; if (c) b.className = c; b.onclick = () => kp(k); g.appendChild(b);
   });
   const inp = $("a_stock");
@@ -589,7 +589,7 @@ async function checkCode(code) {
     setLast(code, p.name);
     playBeep(true);
     $("p_name_disp").textContent = p.name;
-    $("p_meta_disp").innerHTML = `<span class="chip"><i class="fa-solid fa-barcode"></i>${esc(p.barcode)}</span><span class="chip"><i class="fa-solid fa-location-dot"></i>${esc(p.location || "—")}</span><span class="chip"><i class="fa-solid fa-box"></i>${p.packageQty || 1} dona/qadoq</span>${p.weightPerPiece ? `<span class="chip"><i class="fa-solid fa-weight-scale"></i>${p.weightPerPiece} g/dona</span>` : ""}<span class="chip st ${lv(p.stock)}">${nf(p.stock)} dona</span>`;
+    $("p_meta_disp").innerHTML = `<span class="chip"><i class="fa-solid fa-barcode"></i>${esc(p.barcode)}</span><span class="chip"><i class="fa-solid fa-location-dot"></i>${esc(p.location || "—")}</span><span class="chip"><i class="fa-solid fa-box"></i>${p.packageQty || 1} dona/upakovka</span>${p.weightPerPiece ? `<span class="chip"><i class="fa-solid fa-weight-scale"></i>${p.weightPerPiece} g/dona</span>` : ""}<span class="chip st ${lv(p.stock)}">${nf(p.stock)} dona</span>`;
     show(msg, `✅ <b>Topildi:</b> ${esc(p.name)} (${p.stock} dona)`, true);
     $("s_pk").focus(); $("s_pk").select();
   } catch (e) {
@@ -697,7 +697,7 @@ async function loadList() {
         <div class="p-header">
           <input type="checkbox" class="pk" data-id="${esc(p.id)}" ${picked.has(p.id) ? "checked" : ""} onchange="pickToggle(this.dataset.id, this.checked)">
           <div class="p-info"><div class="p-name">${esc(p.name)}</div>
-            <div class="small"><i class="fa-solid fa-barcode"></i> ${esc(p.barcode)}${p.location ? ` · <i class="fa-solid fa-location-dot"></i> ${esc(p.location)}` : ""} · ${p.packageQty || 1} dona/qadoq</div></div>
+            <div class="small"><i class="fa-solid fa-barcode"></i> ${esc(p.barcode)}${p.location ? ` · <i class="fa-solid fa-location-dot"></i> ${esc(p.location)}` : ""} · ${p.packageQty || 1} dona/upakovka</div></div>
           <div class="sb ${L}"><b>${nf(p.stock)}</b><span>dona</span></div>
         </div>
         <div class="pbar"><i class="${L}" style="width:${pc}%"></i></div>
