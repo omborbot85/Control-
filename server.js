@@ -276,7 +276,7 @@ function msgEdit(o, n) {
   const ch = [];
   if (o.name !== n.name) ch.push("nomi");
   if (o.barcode !== n.barcode) ch.push("kod");
-  if (o.packageQty !== n.packageQty) ch.push(`qadoq ${n.packageQty}`);
+  if (o.packageQty !== n.packageQty) ch.push(`upakovka ${n.packageQty}`);
   if ((o.weightPerPiece || 0) !== (n.weightPerPiece || 0)) ch.push(`og‘irlik ${n.weightPerPiece || 0} g`);
   if ((o.location || "") !== (n.location || "")) ch.push(`joy ${hx(n.location || "—")}`);
   return ch.length ? `✏️ <b>${hx(clip(n.name, 24))}</b> · ${ch.join(", ")}` : null;
@@ -420,7 +420,7 @@ app.get("/label/:id", (req, res) => {
   const copies = Math.min(100, Math.max(1, parseInt(req.query.n, 10) || 1));
   const one = `<div class="lbl"><div class="nm">${esc(p.name)}</div>
     <img src="/api/products/${esc(p.id)}/barcode.svg" alt="${esc(p.barcode)}">
-    <div class="sm">${p.packageQty} dona/qadoq${p.location ? " • " + esc(p.location) : ""}</div></div>`;
+    <div class="sm">${p.packageQty} dona/upakovka${p.location ? " • " + esc(p.location) : ""}</div></div>`;
   res.send(`<!doctype html><html lang="uz"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Yorliq – ${esc(p.name)}</title>
 <style>body{font-family:sans-serif;margin:12px}.lbl{border:1px dashed #999;padding:8px;margin:0 0 8px;
@@ -432,7 +432,7 @@ img{width:100%}button{padding:10px 18px;font-size:16px;margin-bottom:12px}@media
 app.post("/api/products", (req, res) => {
   const { name, barcode, packageQty, stock, location, weightPerPiece } = req.body || {};
   if (!name || !String(name).trim() || !Number.isInteger(Number(packageQty)) || Number(packageQty) < 1 || Number(packageQty) > 1e6) {
-    return res.status(400).json({ error: "Mahsulot nomi va qadoqdagi dona sonini to‘g‘ri kiriting." });
+    return res.status(400).json({ error: "Mahsulot nomi va upakovkadagi dona sonini to‘g‘ri kiriting." });
   }
   if (Number(stock) > MAX_QTY) return res.status(400).json({ error: "Qoldiq juda katta." });
   const wpp = parseWeight(weightPerPiece);
@@ -465,7 +465,7 @@ app.put("/api/products/:id", (req, res) => {
   const newName = name === undefined ? p.name : String(name).trim().slice(0, 200);
   const newQty = packageQty === undefined ? p.packageQty : Number(packageQty);
   if (!newName || !Number.isInteger(newQty) || newQty < 1 || newQty > 1e6) {
-    return res.status(400).json({ error: "Mahsulot nomi va qadoqdagi dona sonini to‘g‘ri kiriting." });
+    return res.status(400).json({ error: "Mahsulot nomi va upakovkadagi dona sonini to‘g‘ri kiriting." });
   }
   let code = barcode === undefined ? p.barcode : String(barcode).trim();
   if (!code) code = p.barcode;
@@ -566,7 +566,7 @@ app.get("/api/labels.pdf", (req, res) => {
   list = [...list].sort((a, b) => a.name.localeCompare(b.name));
 
   // Ustunlar soni ko'paygan sayin yorliq kichrayadi va bir sahifaga ko'proq sig'adi (qog'oz tejaladi).
-  // 5-6 ustunda qadoq/joy qatori tushiriladi. Shtrix-kod ~0.29 mm modul (6 ustun) — skanerlar o'qiydi.
+  // 5-6 ustunda upakovka/joy qatori tushiriladi. Shtrix-kod ~0.29 mm modul (6 ustun) — skanerlar o'qiydi.
   const LAYOUTS = {
     2: { rows: 7,  fs: 9,   pad: 6, dig: 8,   info: true,  qz: 14, M: 18 },
     3: { rows: 8,  fs: 9,   pad: 6, dig: 8,   info: true,  qz: 14, M: 18 },
@@ -635,9 +635,9 @@ app.get("/api/labels.pdf", (req, res) => {
           .text(String(p.barcode), x + pad, top + barH / 2 - 6, { width: cw - 2 * pad, align: "center", lineBreak: false });
       }
 
-      // qadoq / joy (zich joylashuvda tushiriladi)
+      // upakovka / joy (zich joylashuvda tushiriladi)
       if (showInfo) {
-        const info = `${p.packageQty} dona/qadoq` + (p.location ? " • " + p.location : "");
+        const info = `${p.packageQty} dona/upakovka` + (p.location ? " • " + p.location : "");
         doc.font(nameFont).fontSize(7).fillColor("#555")
           .text(safe(info), x + pad, y + ch - pad - 8, { width: cw - 2 * pad, align: "center", lineBreak: false, ellipsis: true });
       }
@@ -662,8 +662,8 @@ app.post("/api/scan", (req, res) => {
   const p = db.products.find(x => x.barcode === String(barcode).trim());
   if (!p) return res.status(404).json({ error: "Bu kod bazada topilmadi. Avval mahsulotga kod biriktiring." });
 
-  // pieces berilsa — donalab (masalan, qaytgan 3 dona); aks holda qadoq bo'yicha
-  // birlik: pieces (dona) > grams (tarozida o'lchangan og'irlik) > packages (qadoq, standart)
+  // pieces berilsa — donalab (masalan, qaytgan 3 dona); aks holda upakovka bo'yicha
+  // birlik: pieces (dona) > grams (tarozida o'lchangan og'irlik) > packages (upakovka, standart)
   const byPiece = pieces !== undefined && pieces !== null && String(pieces).trim() !== "";
   const byGrams = !byPiece && grams !== undefined && grams !== null && String(grams).trim() !== "";
   let count = null, qty, gramsVal = null;
