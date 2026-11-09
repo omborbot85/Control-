@@ -17,7 +17,7 @@ const DB_FILE = process.env.DATA_FILE ? path.resolve(process.env.DATA_FILE) : pa
 app.use(express.json({ limit: "10mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 // baza tayyor bo'lmaguncha (yoki ulanmasa) API so'rovlari kutadi / aniq xato beradi — jim bo'sh baza yaratilmaydi
-app.use((req, res, next) => storageReady.then(() => next(), e => res.status(503).json({ error: "Baza ulanmagan: " + e.message })));
+app.use((req, res, next) => storageReady.then(() => pgSync().catch(() => {})).then(() => next(), e => res.status(503).json({ error: "Baza ulanmagan: " + e.message })));
 
 /* ---------- Baza ---------- */
 // Saqlash usuli:
@@ -26,6 +26,8 @@ app.use((req, res, next) => storageReady.then(() => next(), e => res.status(503)
 const PG_URL = process.env.DATABASE_URL || "";
 const EPHEMERAL = !PG_URL && !!process.env.RENDER && !process.env.DATA_FILE;   // Render'da doimiy joy yo'q
 let pgPool = null, pgCache = null, pgBusy = false, pgDirty = false, pgFail = "", freshDB = false;
+let pgBaseRev = 0, pgSnapDay = "", pgLastSync = 0;   // pgBaseRev — bazadagi oxirgi ma'lum "versiya" (boshqa nusxa o'zgartirganini bilish uchun)
+const revOf = db => Number(db && db.rev) || 0;
 
 function normDB(db) {
   if (!db || typeof db !== "object" || Array.isArray(db)) db = {};
@@ -47,7 +49,7 @@ async function initStorage() {
   await pgPool.query("create table if not exists app_state (key text primary key, value jsonb not null, updated_at timestamptz not null default now())");
   const r = await pgPool.query("select value from app_state where key = 'db'");
   if (r.rows.length) {
-    pgCache = normDB(r.rows[0].value);
+    pgCache = normDB(r.rows[0].value); pgBaseRev = revOf(pgCache);
     console.log(`[baza] Postgres: ${pgCache.products.length} ta tovar, ${pgCache.movements.length} ta harakat o‘qildi`);
     return;
   }
@@ -56,19 +58,45 @@ async function initStorage() {
     try { seed = normDB(JSON.parse(fs.readFileSync(DB_FILE, "utf8"))); console.log("[baza] data.json Postgresga ko‘chirildi"); } catch (e) { seed = null; }
   }
   if (!seed) { seed = normDB({}); freshDB = true; console.log("[baza] Postgresda baza yo‘q edi — YANGI bo‘sh baza yaratildi"); }
-  pgCache = seed;
-  await pgPool.query("insert into app_state (key, value) values ('db', $1::jsonb)", [JSON.stringify(pgCache)]);
+  // mavjud bazani HECH QACHON ustidan yozmaydi (ikki nusxa bir vaqtda ishga tushsa ham)
+  await pgPool.query("insert into app_state (key, value) values ('db', $1::jsonb) on conflict (key) do nothing", [JSON.stringify(seed)]);
+  const r2 = await pgPool.query("select value from app_state where key = 'db'");
+  pgCache = normDB(r2.rows[0].value); pgBaseRev = revOf(pgCache);
 }
 const storageReady = initStorage();
 storageReady.catch(e => console.error("❌ Baza xatosi:", e.message));
 
+async function pgWrite() {           // bitta yozish: kunlik zaxira nusxa + "faqat hech kim o'zgartirmagan bo'lsa" yozish
+  const snapRev = revOf(pgCache), snap = JSON.stringify(pgCache), today = new Date().toISOString().slice(0, 10);
+  if (pgSnapDay !== today) {         // har kuni birinchi yozishdan oldin: bazaning kechagi holatini saqlab qo'yamiz (oxirgi 7 kun)
+    await pgPool.query("insert into app_state (key, value) select 'snap_' || $1, value from app_state where key = 'db' on conflict (key) do nothing", [today]);
+    await pgPool.query("delete from app_state where key like 'snap\\_%' and key < $1", ["snap_" + new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10)]);
+    pgSnapDay = today;
+  }
+  const r = await pgPool.query("update app_state set value = $1::jsonb, updated_at = now() where key = 'db' and coalesce((value->>'rev')::bigint, 0) = $2 returning 1 as ok", [snap, pgBaseRev]);
+  if (r.rows.length) { pgBaseRev = snapRev; pgFail = ""; return; }
+  // Bazani boshqa nusxa (masalan, deploy paytidagi eski server yoki kompyuterdagi sinov) o'zgartirgan — USTIDAN YOZMAYMIZ
+  const key = "conflict_" + new Date().toISOString().replace(/[:.]/g, "-");
+  await pgPool.query("insert into app_state (key, value, updated_at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, updated_at = now()", [key, snap]);
+  const cur = await pgPool.query("select value from app_state where key = 'db'");
+  if (cur.rows.length) { pgCache = normDB(cur.rows[0].value); pgBaseRev = revOf(pgCache); }
+  pgFail = "Bazani boshqa server nusxasi ham o‘zgartirgan. Oxirgi o‘zgarishlaringiz «" + key + "» nomi bilan alohida saqlandi, joriy baza yangilandi — natijani tekshiring.";
+  console.error("[baza] KONFLIKT:", pgFail);
+}
 function pgFlush() {                 // eng so'nggi holatni Postgresga yozadi (ketma-ket saqlashlar birlashtiriladi)
   if (pgBusy) { pgDirty = true; return; }
   pgBusy = true; pgDirty = false;
-  pgPool.query("insert into app_state (key, value, updated_at) values ('db', $1::jsonb, now()) on conflict (key) do update set value = excluded.value, updated_at = now()", [JSON.stringify(pgCache)])
-    .then(() => { pgFail = ""; })
+  pgWrite()
     .catch(e => { pgFail = e.message; console.error("[baza] Postgresga yozilmadi:", e.message); pgDirty = false; })
     .finally(() => { pgBusy = false; if (pgDirty) pgFlush(); });
+}
+async function pgSync() {            // har so'rovdan oldin: boshqa nusxa bazani o'zgartirgan bo'lsa, yangisini o'qiymiz (eskirgan nusxa ustidan yozmaslik uchun)
+  if (!PG_URL || !pgPool || pgBusy || pgDirty || Date.now() - pgLastSync < 700) return;
+  pgLastSync = Date.now();
+  const r = await pgPool.query("select coalesce((value->>'rev')::bigint, 0) as rev from app_state where key = 'db'");
+  if (!r.rows.length || Number(r.rows[0].rev) === pgBaseRev) return;
+  const cur = await pgPool.query("select value from app_state where key = 'db'");
+  if (cur.rows.length && !pgBusy && !pgDirty) { pgCache = normDB(cur.rows[0].value); pgBaseRev = revOf(pgCache); console.log("[baza] boshqa nusxa o‘zgartirgan — yangilandi (rev " + pgBaseRev + ")"); }
 }
 async function storageFlush() { for (let i = 0; i < 60 && (pgBusy || pgDirty); i++) await new Promise(r => setTimeout(r, 100)); }
 
@@ -87,7 +115,7 @@ function loadDB() {
   return normDB(db);
 }
 function saveDB(db) {
-  if (PG_URL) { pgCache = normDB(structuredClone(db)); pgFlush(); return; }
+  if (PG_URL) { const base = revOf(pgCache); pgCache = normDB(structuredClone(db)); pgCache.rev = base + 1; pgFlush(); return; }
   const tmp = DB_FILE + ".tmp";
   fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
   fs.renameSync(tmp, DB_FILE);
@@ -276,7 +304,7 @@ function msgEdit(o, n) {
   const ch = [];
   if (o.name !== n.name) ch.push("nomi");
   if (o.barcode !== n.barcode) ch.push("kod");
-  if (o.packageQty !== n.packageQty) ch.push(`upakovka ${n.packageQty}`);
+  if (o.packageQty !== n.packageQty) ch.push(`qadoq ${n.packageQty}`);
   if ((o.weightPerPiece || 0) !== (n.weightPerPiece || 0)) ch.push(`og‘irlik ${n.weightPerPiece || 0} g`);
   if ((o.location || "") !== (n.location || "")) ch.push(`joy ${hx(n.location || "—")}`);
   return ch.length ? `✏️ <b>${hx(clip(n.name, 24))}</b> · ${ch.join(", ")}` : null;
@@ -420,7 +448,7 @@ app.get("/label/:id", (req, res) => {
   const copies = Math.min(100, Math.max(1, parseInt(req.query.n, 10) || 1));
   const one = `<div class="lbl"><div class="nm">${esc(p.name)}</div>
     <img src="/api/products/${esc(p.id)}/barcode.svg" alt="${esc(p.barcode)}">
-    <div class="sm">${p.packageQty} dona/upakovka${p.location ? " • " + esc(p.location) : ""}</div></div>`;
+    <div class="sm">${p.packageQty} dona/qadoq${p.location ? " • " + esc(p.location) : ""}</div></div>`;
   res.send(`<!doctype html><html lang="uz"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Yorliq – ${esc(p.name)}</title>
 <style>body{font-family:sans-serif;margin:12px}.lbl{border:1px dashed #999;padding:8px;margin:0 0 8px;
@@ -432,7 +460,7 @@ img{width:100%}button{padding:10px 18px;font-size:16px;margin-bottom:12px}@media
 app.post("/api/products", (req, res) => {
   const { name, barcode, packageQty, stock, location, weightPerPiece } = req.body || {};
   if (!name || !String(name).trim() || !Number.isInteger(Number(packageQty)) || Number(packageQty) < 1 || Number(packageQty) > 1e6) {
-    return res.status(400).json({ error: "Mahsulot nomi va upakovkadagi dona sonini to‘g‘ri kiriting." });
+    return res.status(400).json({ error: "Mahsulot nomi va qadoqdagi dona sonini to‘g‘ri kiriting." });
   }
   if (Number(stock) > MAX_QTY) return res.status(400).json({ error: "Qoldiq juda katta." });
   const wpp = parseWeight(weightPerPiece);
@@ -465,7 +493,7 @@ app.put("/api/products/:id", (req, res) => {
   const newName = name === undefined ? p.name : String(name).trim().slice(0, 200);
   const newQty = packageQty === undefined ? p.packageQty : Number(packageQty);
   if (!newName || !Number.isInteger(newQty) || newQty < 1 || newQty > 1e6) {
-    return res.status(400).json({ error: "Mahsulot nomi va upakovkadagi dona sonini to‘g‘ri kiriting." });
+    return res.status(400).json({ error: "Mahsulot nomi va qadoqdagi dona sonini to‘g‘ri kiriting." });
   }
   let code = barcode === undefined ? p.barcode : String(barcode).trim();
   if (!code) code = p.barcode;
@@ -566,7 +594,7 @@ app.get("/api/labels.pdf", (req, res) => {
   list = [...list].sort((a, b) => a.name.localeCompare(b.name));
 
   // Ustunlar soni ko'paygan sayin yorliq kichrayadi va bir sahifaga ko'proq sig'adi (qog'oz tejaladi).
-  // 5-6 ustunda upakovka/joy qatori tushiriladi. Shtrix-kod ~0.29 mm modul (6 ustun) — skanerlar o'qiydi.
+  // 5-6 ustunda qadoq/joy qatori tushiriladi. Shtrix-kod ~0.29 mm modul (6 ustun) — skanerlar o'qiydi.
   const LAYOUTS = {
     2: { rows: 7,  fs: 9,   pad: 6, dig: 8,   info: true,  qz: 14, M: 18 },
     3: { rows: 8,  fs: 9,   pad: 6, dig: 8,   info: true,  qz: 14, M: 18 },
@@ -635,9 +663,9 @@ app.get("/api/labels.pdf", (req, res) => {
           .text(String(p.barcode), x + pad, top + barH / 2 - 6, { width: cw - 2 * pad, align: "center", lineBreak: false });
       }
 
-      // upakovka / joy (zich joylashuvda tushiriladi)
+      // qadoq / joy (zich joylashuvda tushiriladi)
       if (showInfo) {
-        const info = `${p.packageQty} dona/upakovka` + (p.location ? " • " + p.location : "");
+        const info = `${p.packageQty} dona/qadoq` + (p.location ? " • " + p.location : "");
         doc.font(nameFont).fontSize(7).fillColor("#555")
           .text(safe(info), x + pad, y + ch - pad - 8, { width: cw - 2 * pad, align: "center", lineBreak: false, ellipsis: true });
       }
@@ -662,8 +690,8 @@ app.post("/api/scan", (req, res) => {
   const p = db.products.find(x => x.barcode === String(barcode).trim());
   if (!p) return res.status(404).json({ error: "Bu kod bazada topilmadi. Avval mahsulotga kod biriktiring." });
 
-  // pieces berilsa — donalab (masalan, qaytgan 3 dona); aks holda upakovka bo'yicha
-  // birlik: pieces (dona) > grams (tarozida o'lchangan og'irlik) > packages (upakovka, standart)
+  // pieces berilsa — donalab (masalan, qaytgan 3 dona); aks holda qadoq bo'yicha
+  // birlik: pieces (dona) > grams (tarozida o'lchangan og'irlik) > packages (qadoq, standart)
   const byPiece = pieces !== undefined && pieces !== null && String(pieces).trim() !== "";
   const byGrams = !byPiece && grams !== undefined && grams !== null && String(grams).trim() !== "";
   let count = null, qty, gramsVal = null;
@@ -708,7 +736,7 @@ app.get("/api/movements", (req, res) => {
 /* ---------- Zaxira va saqlash holati ---------- */
 app.get("/api/storage", (req, res) => {
   const db = loadDB();
-  res.json({ mode: PG_URL ? "postgres" : "file", ephemeral: EPHEMERAL, fresh: freshDB, error: pgFail || "", products: db.products.length, movements: db.movements.length, lastBackupAt: db.lastBackupAt || null });
+  res.json({ mode: PG_URL ? "postgres" : "file", ephemeral: EPHEMERAL, fresh: freshDB, restoreLocked: !!process.env.ADMIN_KEY, rev: revOf(pgCache), error: pgFail || "", products: db.products.length, movements: db.movements.length, lastBackupAt: db.lastBackupAt || null });
 });
 app.get("/api/backup", (req, res) => {
   res.set({ "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="ombor-zaxira-${dayKey()}.json"` });
@@ -717,6 +745,10 @@ app.get("/api/backup", (req, res) => {
 app.post("/api/restore", async (req, res) => {
   const b = req.body || {}, d = b.data;
   if (b.confirm !== "TIKLASH") return res.status(400).json({ error: "Tasdiqlash kerak." });
+  if (process.env.ADMIN_KEY) {       // ixtiyoriy himoya: ADMIN_KEY berilsa, tiklash faqat kalit bilan
+    const A = Buffer.from(String(b.key || "")), K = Buffer.from(process.env.ADMIN_KEY);
+    if (A.length !== K.length || !require("crypto").timingSafeEqual(A, K)) return res.status(403).json({ error: "Admin kaliti noto‘g‘ri." });
+  }
   if (!d || typeof d !== "object" || !Array.isArray(d.products) || !Array.isArray(d.movements)) return res.status(400).json({ error: "Zaxira fayli noto‘g‘ri: tovarlar (products) va harakatlar (movements) ro‘yxati kerak." });
   if (d.products.length > 100000 || d.movements.length > 200000) return res.status(400).json({ error: "Zaxira fayli juda katta." });
   if (!d.products.every(p => p && typeof p === "object" && typeof p.id === "string" && p.id && typeof p.name === "string" && typeof p.barcode === "string" && Number.isFinite(Number(p.stock)))) return res.status(400).json({ error: "Zaxiradagi tovarlar noto‘g‘ri (id, name, barcode, stock kerak)." });
