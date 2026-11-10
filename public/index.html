@@ -113,20 +113,13 @@ nav button.cam-btn i{font-size:27px}
 .stats>button.st b{font-size:15px;letter-spacing:.5px;word-break:break-all;min-height:34px;display:flex;align-items:center;justify-content:center}
 .stats>button.st em{display:block;font:700 11px var(--mono);font-style:normal;margin:2px 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kpi.z{background:#cfcfcf}
-.calc-wrap{position:relative}.calc-wrap input{padding-right:56px}
-.calc-btn{position:absolute;right:5px;top:5px;bottom:5px;width:42px;border:2px solid var(--ink);background:var(--y);color:var(--ink);cursor:pointer;font-size:15px;box-shadow:1.5px 1.5px 0 var(--ink)}
-.calc-btn:active,.keypad button:active{transform:translate(2px,2px);box-shadow:none}
 .calc-hint{font:800 12px var(--mono);margin-top:6px;min-height:16px;word-break:break-word}.calc-hint.ok{color:#0a7f43}.calc-hint.er{color:#c2271b}
-.keypad{display:none;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px;padding:12px;border:2px solid var(--ink);background:var(--bl);box-shadow:3px 3px 0 var(--ink)}
-.keypad.on{display:grid;animation:pop .25s}
-.keypad button{padding:13px 0;font:900 18px var(--mono);border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
-.keypad .op{background:var(--y)}.keypad .cl{background:var(--pk)}.keypad .wide{grid-column:span 2;font:900 13px var(--hv);text-transform:uppercase}.keypad .q{background:#ffb347}.keypad .eq{background:var(--gr)}
 .warn{display:none;margin:0 0 24px;padding:12px 14px;background:var(--rd);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);font:800 13px/1.45 var(--mono)}
 /* --- yumshoq ko'rinish: ingichka chiziq, yumaloq burchak, nozik harakat --- */
 body{background:var(--paper) radial-gradient(rgba(0,0,0,.055) 1.2px,transparent 1.2px) 0 0/18px 18px}
 .hd{background:linear-gradient(135deg,#ffd60a 0%,#ffe45c 100%)}
-.card,.stats>.st,.kpi,.sb,.scan-container,.keypad,.msg,.empty{border-radius:14px}
-.product-details,.bc img,.bcimg,.p-actions button,.hb,.logo,.arr,.calc-btn,.keypad button,.h3,#m_title{border-radius:9px}
+.card,.stats>.st,.kpi,.sb,.scan-container,.msg,.empty{border-radius:14px}
+.product-details,.bc img,.bcimg,.p-actions button,.hb,.logo,.arr,.h3,#m_title{border-radius:9px}
 input,select,button.btn,.btn-action,.scan-icon-box{border-radius:11px}
 .units-grid{border-radius:11px;overflow:hidden}
 .chip{border-radius:20px}
@@ -185,6 +178,8 @@ nav button.cam-btn{border-radius:16px}
  #profile.on{display:grid;grid-template-columns:1fr 1fr;gap:0 30px;align-items:start}#profile .kpis,#profile>.empty{grid-column:1/-1}
  #log{max-width:780px}
 }
+.bc+.row{margin-top:16px}
+.calc-hint.tip{color:#555;font-weight:600}
 </style>
 </head>
 <body>
@@ -255,7 +250,7 @@ nav button.cam-btn{border-radius:16px}
     <input id="a_name" placeholder="Masalan: Kalit 5mm">
     <label>Shtrix-kod</label>
     <div class="row" style="align-items:center">
-      <input id="a_code" inputmode="numeric" placeholder="Bo‘sh = avtomatik" style="flex:2">
+      <input id="a_code" inputmode="numeric" placeholder="Bo‘sh = auto" style="flex:2">
       <button class="btn cam" onclick="camAdd()"><i class="fa-solid fa-camera"></i></button>
       <button class="btn gen" onclick="genCode()"><i class="fa-solid fa-wand-magic-sparkles"></i> Kod</button>
     </div>
@@ -263,10 +258,9 @@ nav button.cam-btn{border-radius:16px}
     <div class="row">
       <div><label>Qadoqda necha dona</label><input id="a_pk" type="number" min="1" value="1"></div>
       <div><label>Boshlang‘ich qoldiq</label>
-        <div class="calc-wrap"><input id="a_stock" type="text" inputmode="decimal" value="0" autocomplete="off" placeholder="12*50+30"><button type="button" class="calc-btn" onclick="document.getElementById('a_kp').classList.toggle('on')" title="Kalkulyator"><i class="fa-solid fa-calculator"></i></button></div>
+        <input id="a_stock" type="text" inputmode="text" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false" value="0" autocomplete="off" placeholder="12*50+30 yoki 5q">
         <div class="calc-hint" id="a_stock_hint"></div></div>
     </div>
-    <div class="keypad" id="a_kp"></div>
     <label>1 dona og‘irligi (gramm)</label>
     <input id="a_weight" type="number" step="any" min="0" placeholder="12.5">
     <label>Joyi (ixtiyoriy)</label>
@@ -418,9 +412,13 @@ async function loadStorage(){
     if(s.ephemeral)m="⚠ DIQQAT: server ma’lumotni vaqtinchalik xotirada saqlayapti. Render uni har deploy, qayta ishga tushish yoki uyqudan keyin O‘CHIRIB yuboradi. Doimiy baza (Postgres) ulang va hozir zaxira nusxa oling!";
     else if(s.error)m="⚠ Ma’lumot bazaga yozilmadi: "+s.error;
     else if(s.fresh&&s.products===0)m="ℹ Baza yangi (bo‘sh) yaratilgan. Eski ma’lumotingiz bo‘lsa: Hisobot › Zaxiradan tiklash.";
+    let bt=null;try{bt=await api("/api/bot")}catch(e){}
+    if(!m&&bt&&!bt.enabled)m="✖ Telegram bot o‘chiq — "+(bt.reason||"noma’lum sabab");
     w.textContent=m;w.style.display=m?"block":"none";
     const i=$("st_info");
     if(i)i.textContent=(s.mode==="postgres"?"Saqlash: Postgres (doimiy)":s.ephemeral?"Saqlash: vaqtinchalik fayl — XAVFLI":"Saqlash: fayl")+" · "+nf(s.products)+" ta tovar, "+nf(s.movements)+" ta harakat"+(s.lastBackupAt?" · Telegram zaxirasi: "+new Date(s.lastBackupAt).toLocaleString("ru-RU"):"");
+    const bi=$("bot_info");
+    if(bi&&bt){const ok=bt.enabled&&bt.lastOkAgo!==null&&bt.lastOkAgo<90;bi.textContent=ok?"Telegram bot: ✔ ishlayapti (@"+bt.user+")":bt.enabled?"Telegram bot: ⚠ javob bermayapti"+(bt.lastError?" — "+bt.lastError:""):"Telegram bot: ✖ o‘chiq — "+(bt.reason||"noma’lum sabab");bi.style.color=ok?"#0a7f43":"#c2271b";}
   }catch(e){}
 }
 async function restoreFile(inp){
@@ -440,7 +438,7 @@ async function loadStats(){
     $("profile").innerHTML=`<div class="kpis"><div class="kpi"><i class="fa-solid fa-cubes"></i><b>${nf(ps.length)}</b><span>Tovar turi</span></div><div class="kpi z"><i class="fa-solid fa-ban"></i><b>${ps.filter(p=>p.stock<=0).length}</b><span>Tugagan</span></div><div class="kpi r"><i class="fa-solid fa-triangle-exclamation"></i><b>${low.length}</b><span>Kam qolgan</span></div></div>
     ${weekCard(ms)}<div class="card"><div class="h3"><i class="fa-solid fa-ranking-star"></i> Eng ko‘p qoldiq</div>${top.map(p=>`<div class="bar-row"><div class="bn">${esc(p.name)}</div><div class="bt"><i class="${lv(p.stock)}" style="width:${Math.max(3,p.stock/mx*100)}%"></i></div><div class="bv">${nf(p.stock)}</div></div>`).join("")||'<div class="empty"><i class="fa-solid fa-box-open"></i>Tovar yo‘q</div>'}</div>
     <div class="card"><div class="h3"><i class="fa-solid fa-bell"></i> Kam qolganlar</div>${low.map(p=>`<div class="mv out"><div class="arr"><i class="fa-solid fa-triangle-exclamation"></i></div><div class="mb"><b>${esc(p.name)}</b><div class="small">${esc(p.location||"Joy ko‘rsatilmagan")}</div></div><div class="mq"><b>${nf(p.stock)}</b><span>dona</span></div></div>`).join("")||'<div class="empty"><i class="fa-solid fa-circle-check"></i>Hammasi yetarli</div>'}</div>
-    <div class="card"><div class="h3"><i class="fa-solid fa-shield-halved"></i> Zaxira</div><div class="small" id="st_info" style="margin:0 0 6px">Tekshirilmoqda...</div><button class="btn" onclick="location.href='/api/backup'"><i class="fa-solid fa-download"></i> Zaxira nusxani yuklab olish</button><button class="btn ghost" onclick="$('rst').click()"><i class="fa-solid fa-upload"></i> Zaxiradan tiklash</button><input type="file" id="rst" accept=".json,application/json" hidden onchange="restoreFile(this)"></div>`;
+    <div class="card"><div class="h3"><i class="fa-solid fa-shield-halved"></i> Zaxira</div><div class="small" id="st_info" style="margin:0 0 6px">Tekshirilmoqda...</div><div class="small" id="bot_info" style="margin:0 0 10px;font-weight:800"></div><button class="btn" onclick="location.href='/api/backup'"><i class="fa-solid fa-download"></i> Zaxira nusxani yuklab olish</button><button class="btn ghost" onclick="$('rst').click()"><i class="fa-solid fa-upload"></i> Zaxiradan tiklash</button><input type="file" id="rst" accept=".json,application/json" hidden onchange="restoreFile(this)"></div>`;
     loadStorage();
   }catch(e){$("profile").innerHTML='<div class="card empty"><i class="fa-solid fa-plug-circle-xmark"></i>Ma’lumotni yuklab bo‘lmadi</div>'}
 }
@@ -463,10 +461,10 @@ async function genCode() {
 }
 
 /* ---------- Boshlang'ich qoldiq kalkulyatori ---------- */
-function calcEval(src) {
-  const s = String(src).replace(/[×xX*]/g, "*").replace(/[÷:\/]/g, "/").replace(/[−–]/g, "-").replace(/,/g, ".").replace(/\s+/g, "");
+function calcEval(src, q = packQ()) {
+  const s = String(src).replace(/(\d|\)|\.)\s*[qQ]\b/g, "$1*" + q).replace(/\b[qQ]\b/g, String(q)).replace(/[×xX*]/g, "*").replace(/[÷:\/]/g, "/").replace(/[−–]/g, "-").replace(/,/g, ".").replace(/\s+/g, "");
   if (!s) return null;
-  if (!/^[0-9+\-*/().]+$/.test(s)) throw new Error("Faqat raqam va + − × ÷ ( ) ishlating");
+  if (!/^[0-9+\-*/().]+$/.test(s)) throw new Error("Faqat raqam, + − × ÷ ( ) va q (qadoq) ishlating");
   let i = 0; const pk = () => s[i];
   const expr = () => { let v = term(); while (pk() === "+" || pk() === "-") { const o = s[i++], r = term(); v = o === "+" ? v + r : v - r; } return v; };
   const term = () => { let v = unary(); while (pk() === "*" || pk() === "/") { const o = s[i++], r = unary(); if (o === "/" && r === 0) throw new Error("0 ga bo‘lib bo‘lmaydi"); v = o === "*" ? v * r : v / r; } return v; };
@@ -486,7 +484,10 @@ function calcVal(src) {                 // saqlashdan oldin: ifoda -> butun son 
 }
 function calcHint() {
   const el = $("a_stock_hint"), src = $("a_stock").value; el.className = "calc-hint"; el.textContent = "";
-  if (!/[+*/×÷xX:()−–-]/.test(src.trim().replace(/^[-−]/, ""))) return;   // oddiy son — izoh kerak emas
+  if (!/[+*/×÷xX:()−–qQ-]/.test(src.trim().replace(/^[-−]/, ""))) {      // oddiy son — natija izohi kerak emas, faqat maslahat
+    if (document.activeElement === $("a_stock")) { el.textContent = "💡 Hisoblash mumkin: 12*50+30 yoki 5q  (q = qadoq = " + packQ() + " dona)"; el.classList.add("tip"); }
+    return;
+  }
   try { const v = calcEval(src); if (v === null) return; const f = Math.floor(v + 1e-9); el.textContent = "= " + nf(f) + (f !== v ? "  (butun qismi)" : ""); el.classList.add(v < 0 ? "er" : "ok"); if (v < 0) el.textContent = "Manfiy bo‘lmaydi"; }
   catch (e) { el.textContent = e.message; el.classList.add("er"); }
 }
@@ -495,25 +496,14 @@ function calcApply() {
   try { inp.value = calcVal(inp.value); } catch (e) { showToast(e.message, "err"); }
   calcHint();
 }
-function kp(k) {
-  const inp = $("a_stock");
-  if (k === "C") inp.value = "";
-  else if (k === "⌫") inp.value = inp.value.slice(0, -1);
-  else if (k === "=") { calcApply(); return; }
-  else if (k === "Q") { const q = parseInt($("a_pk").value, 10) || 1; inp.value = (inp.value.trim() && inp.value.trim() !== "0" ? inp.value + "*" : "") + q; }
-  else inp.value = (inp.value === "0" && /[0-9.]/.test(k)) ? k : inp.value + k;
-  calcHint();
-}
-(function () {
-  const g = $("a_kp");
-  [["C","cl"],["(",""],[")",""],["⌫","cl"],["7",""],["8",""],["9",""],["÷","op"],["4",""],["5",""],["6",""],["×","op"],["1",""],["2",""],["3",""],["−","op"],["0",""],["00",""],[".",""],["+","op"],
-   ["Q","wide q","× qadoq"],["=","wide eq","= Hisobla"]].forEach(([k, c, t]) => {
-    const b = document.createElement("button"); b.type = "button"; b.textContent = t || k; if (c) b.className = c; b.onclick = () => kp(k); g.appendChild(b);
-  });
+const packQ = () => parseInt($("a_pk").value, 10) || 1;          // q = qadoqdagi dona soni
+(function () {                          // hisoblash — maydonning o'zida: yozganda natija ko'rinadi, Enter yoki maydondan chiqqanda son bo'lib qoladi
   const inp = $("a_stock");
   inp.addEventListener("input", calcHint);
-  inp.addEventListener("focus", () => inp.select());
+  inp.addEventListener("focus", () => { inp.select(); calcHint(); });
+  inp.addEventListener("blur", () => { calcApply(); $("a_stock_hint").textContent = ""; });
   inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); calcApply(); } });
+  $("a_pk").addEventListener("input", calcHint);
 })();
 
 async function addProduct() {
@@ -528,7 +518,7 @@ async function addProduct() {
     show(msg, "Tovar muvaffaqiyatli saqlandi! ✅", true);
     showToast("Tovar qo'shildi!");
     ["a_name","a_code","a_loc","a_weight"].forEach(i => $(i).value = "");
-    $("a_pk").value = 1; $("a_stock").value = 0; calcHint(); $("a_kp").classList.remove("on"); preview("");
+    $("a_pk").value = 1; $("a_stock").value = 0; calcHint(); preview("");
     setTimeout(() => switchSection('scan'), 1000);
   } catch (e) { 
     playBeep(false);
