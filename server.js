@@ -16,6 +16,7 @@ const DB_FILE = process.env.DATA_FILE ? path.resolve(process.env.DATA_FILE) : pa
 
 app.use(express.json({ limit: "10mb" }));
 app.use(express.static(path.join(__dirname, "public")));
+app.get("/healthz", (req, res) => res.type("text").send("ok"));
 // baza tayyor bo'lmaguncha (yoki ulanmasa) API so'rovlari kutadi / aniq xato beradi — jim bo'sh baza yaratilmaydi
 app.use((req, res, next) => storageReady.then(() => pgSync().catch(() => {})).then(() => next(), e => res.status(503).json({ error: "Baza ulanmagan: " + e.message })));
 
@@ -191,6 +192,8 @@ for (const tzc of [BOT_TZ, "Asia/Tashkent", "UTC"]) {          // noto'g'ri vaqt
 }
 const LOW_STOCK = Number.isFinite(parseInt(process.env.LOW_STOCK, 10)) ? Math.max(0, parseInt(process.env.LOW_STOCK, 10)) : 10;   // shu va undan kam qolsa — ogohlantirish
 const TG_BASE = process.env.TG_API || "https://api.telegram.org";
+// Bot holati (ilovadagi Hisobot › Zaxira kartasida ko'rinadi): nega javob bermayotganini tezda aniqlash uchun
+const botState = { enabled: false, reason: "Hali ishga tushmagan", user: "", lastOk: 0, lastError: "", started: 0 };
 const LINE = "━━━━━━━━━━━━━━";
 const hx = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 const nf = n => Number(n).toLocaleString("ru-RU");
@@ -734,6 +737,10 @@ app.get("/api/movements", (req, res) => {
 });
 
 /* ---------- Zaxira va saqlash holati ---------- */
+app.get("/api/bot", (req, res) => {
+  const ago = botState.lastOk ? Math.round((Date.now() - botState.lastOk) / 1000) : null;
+  res.json({ enabled: botState.enabled, reason: botState.reason, user: botState.user, lastOkAgo: ago, lastError: botState.lastError, keepAlive: !!process.env.RENDER_EXTERNAL_URL && !/^off$/i.test(process.env.KEEP_ALIVE || "") });
+});
 app.get("/api/storage", (req, res) => {
   const db = loadDB();
   res.json({ mode: PG_URL ? "postgres" : "file", ephemeral: EPHEMERAL, fresh: freshDB, restoreLocked: !!process.env.ADMIN_KEY, rev: revOf(pgCache), error: pgFail || "", products: db.products.length, movements: db.movements.length, lastBackupAt: db.lastBackupAt || null });
@@ -814,7 +821,7 @@ if (fs.existsSync(KEY_FILE) && fs.existsSync(CERT_FILE)) {
 function startTelegramBot() {
   "use strict";
   const TOKEN = process.env.BOT_TOKEN;
-  if (!TOKEN) { console.log("[bot] BOT_TOKEN berilmagan — Telegram boti o‘chiq. (.env faylini va uning server.js bilan bir papkada ekanini tekshiring)"); return; }
+  if (!TOKEN) { botState.reason = "BOT_TOKEN berilmagan — Render → Environment bo‘limiga BOT_TOKEN va ALLOWED_IDS ni qo‘shing (.env fayli GitHub’ga yuklanmaydi)"; console.log("[bot] BOT_TOKEN berilmagan — Telegram boti o‘chiq. (.env faylini va uning server.js bilan bir papkada ekanini tekshiring)"); return; }
   if (typeof fetch !== "function" || typeof AbortSignal.timeout !== "function") {
     console.error(`[bot] Node ${process.version} eski. Telegram boti uchun Node 18 yoki yangiroq kerak.`); return;
   }
@@ -882,8 +889,10 @@ function startTelegramBot() {
       try {
         me = await tgCall("getMe");
         await tgCall("deleteWebhook").catch(() => {});
+        botState.enabled = true; botState.user = me.username; botState.started = Date.now(); botState.reason = "";
         console.log(`[bot] ishga tushdi: @${me.username}  (ruxsat berilgan ID lar: ${ALLOWED.size})`);
       } catch (e) {
+        botState.reason = e.code === 401 ? "BOT_TOKEN noto‘g‘ri yoki bekor qilingan" : "Telegramga ulanib bo‘lmadi: " + e.message;
         console.error(`[bot] ${e.code === 401 ? "BOT_TOKEN noto‘g‘ri yoki bekor qilingan (@BotFather da tekshiring)" : "Telegramga ulanib bo‘lmadi: " + e.message}${i > 1 ? ` (urinish ${i})` : ""}`);
         await sleep(Math.min(30000, 3000 * i));
       }
@@ -894,6 +903,7 @@ function startTelegramBot() {
     for (;;) {
       try {
         const ups = await tgCall("getUpdates", { offset, timeout: 25, allowed_updates: ["message"] }, 25000 + TG_TIMEOUT);
+        botState.lastOk = Date.now(); botState.lastError = "";
         if (fails) { console.log(`[bot] aloqa tiklandi (${fails} marta xato bo‘lgan edi)`); fails = 0; lastMsg = ""; }
         for (const u of ups) {
           offset = u.update_id + 1;
@@ -907,7 +917,7 @@ function startTelegramBot() {
           : e.code === 409 ? "Shu bot boshqa joyda ham ishlayapti (eski server, Docker yoki boshqa kompyuter). Faqat bittasi ishlashi kerak"
           : e.message;
         if (msg !== lastMsg || fails % 10 === 0) console.error(`[bot] ${msg}${fails > 1 ? ` (takror: ${fails})` : ""}`);
-        lastMsg = msg;
+        lastMsg = msg; botState.lastError = msg;
         await sleep(Math.min(30000, 2000 * fails));   // 2s, 4s, 6s ... 30s
       }
     }
@@ -938,4 +948,14 @@ function startBackupJob() {
   };
   setTimeout(run, 30 * 1000); setInterval(run, 60 * 60 * 1000);
 }
-storageReady.then(() => { startTelegramBot(); startBackupJob(); }).catch(() => { /* xato yuqorida chiqarilgan */ });
+storageReady.then(() => { startTelegramBot(); startBackupJob(); }).catch(e => { botState.reason = "Baza ulanmagani uchun bot ishga tushmadi: " + e.message; });
+
+// Render bepul tarifi 15 daqiqa so'rov bo'lmasa servisni "uxlatadi" — shunda bot (long polling) va kunlik hisobot to'xtaydi.
+// Shuning uchun servis vaqti-vaqti bilan o'ziga so'rov yuboradi. Render RENDER_EXTERNAL_URL ni o'zi beradi. O'chirish: KEEP_ALIVE=off
+(function startKeepAlive() {
+  const url = process.env.RENDER_EXTERNAL_URL;
+  if (!url || /^off$/i.test(process.env.KEEP_ALIVE || "") || typeof fetch !== "function") return;
+  const every = Math.max(0.05, Number(process.env.KEEP_ALIVE_MIN) || 9) * 60 * 1000;
+  setInterval(() => { fetch(url.replace(/\/$/, "") + "/healthz", { signal: AbortSignal.timeout(20000) }).catch(e => console.error("[keep-alive]", e.message)); }, every);
+  console.log(`[keep-alive] har ${Math.round(every / 60000 * 10) / 10} daqiqada o‘ziga so‘rov yuboradi (uxlab qolmasligi uchun). O‘chirish: KEEP_ALIVE=off`);
+})();
