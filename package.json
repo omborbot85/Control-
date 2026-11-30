@@ -1,0 +1,22 @@
+{
+  "name": "ombor-pro",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Ombor Pro — React frontend + Express backend",
+  "scripts": {
+    "start": "node server.js",
+    "build": "node client/build.mjs",
+    "dev": "node client/build.mjs --watch"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "pdfkit": "^0.17.0",
+    "pg": "^8.13.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "engines": { "node": ">=18" }
+}
