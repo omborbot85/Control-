@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d6efd">
+<title>Ombor Boshqaruvi</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<style>
+  body { background-color: #f8f9fa; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; font-size: 16px; }
+  .form-control, .form-select, button { font-size: 16px !important; }
+  label { font-size: 14px !important; font-weight: 700 !important; }
+
+  #top_alert {
+    position: fixed; top: 10px; left: 10px; right: 10px; z-index: 2000;
+    border-radius: 12px; padding: 16px; font-weight: 700; font-size: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3); display: none; text-align: center;
+    animation: slideDown 0.3s ease-out;
+  }
+  @keyframes slideDown {
+    from { transform: translateY(-30px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .nav-bar {
+    position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 1030;
+    background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(12px);
+    border: 1px solid rgba(0,0,0,0.1); border-radius: 1.2rem; box-shadow: 0 10px 25px rgba(0,0,0,0.15); padding: 8px;
+    display: flex; justify-content: space-around;
+  }
+  .nav-btn {
+    flex: 1; border: 0; background: none; display: flex; flex-direction: column; align-items: center;
+    font-size: 12px; color: #6c757d; font-weight: 700; padding: 4px 0; transition: all 0.2s ease;
+  }
+  .nav-btn i { font-size: 1.4rem; margin-bottom: 2px; }
+  .nav-btn.active { color: #0d6efd; transform: translateY(-2px); }
+
+  main { padding: 16px 12px 100px; max-width: 560px; margin: auto; }
+  section { display: none; }
+  section.active { display: block; }
+
+  .custom-modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px);
+    z-index: 1050; display: none; align-items: center; justify-content: center; padding: 12px;
+  }
+  .custom-modal-content {
+    background: #fff; border-radius: 1.2rem; padding: 20px; width: 100%; max-width: 450px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto;
+  }
+  #cam { position: fixed; inset: 0; background: #000; z-index: 1060; display: none; flex-direction: column; padding: 12px; gap: 10px; }
+  #cam video { width: 100%; flex: 1; min-height: 0; object-fit: cover; border-radius: 0.75rem; background: #000; }
+</style>
+</head>
+<body>
+
+<div id="top_alert"></div>
+
+<nav class="nav-bar">
+  <button class="nav-btn active" data-target="scan"><i class="bi bi-upc-scan"></i>Skaner</button>
+  <button class="nav-btn" data-target="add"><i class="bi bi-plus-circle"></i>Qo‘shish</button>
+  <button class="nav-btn" data-target="list"><i class="bi bi-list-ul"></i>Ro‘yxat</button>
+  <button class="nav-btn" data-target="log"><i class="bi bi-journal-text"></i>Jurnal</button>
+</nav>
+
+<main>
+
+  <!-- 1. SKANER / KIRIM-CHIQIM -->
+  <section id="scan" class="active">
+    <div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
+      <div class="d-flex justify-content-end mb-2">
+        <button id="snd" class="btn btn-sm btn-light rounded-circle shadow-sm p-2 fs-5" onclick="toggleSnd()">🔊</button>
+      </div>
+      <label class="form-label text-muted">Shtrix-kod (Skaner yoki qo‘lda)</label>
+      <div class="input-group mb-3">
+        <input id="s_code" type="tel" inputmode="numeric" class="form-control py-2" autocomplete="off" placeholder="Kod kiritish...">
+        <button class="btn btn-info text-white px-3" onclick="camScan()"><i class="bi bi-camera-fill"></i> Kamera</button>
+      </div>
+      
+      <div class="btn-group w-100 mb-3" role="group">
+        <button type="button" class="btn btn-outline-primary py-2 active" id="u_pk" onclick="setUnit('package')">📦 Upakovka</button>
+        <button type="button" class="btn btn-outline-primary py-2" id="u_pc" onclick="setUnit('piece')">🔹 Dona</button>
+      </div>
+
+      <label id="s_lbl" class="form-label text-muted">Upakovka soni</label>
+      <input id="s_pk" type="number" min="1" value="1" class="form-control py-2 mb-3" inputmode="numeric">
+      
+      <label class="form-label text-muted">Izoh (ixtiyoriy)</label>
+      <input id="s_note" type="text" class="form-control py-2 mb-3" placeholder="Masalan: Ombordan berildi">
+
+      <div class="row g-2">
+        <div class="col-6"><button class="btn btn-success w-100 fw-bold py-2" onclick="scanFromMain('IN')">➕ KIRIM</button></div>
+        <div class="col-6"><button class="btn btn-danger w-100 fw-bold py-2" onclick="scanFromMain('OUT')">➖ CHIQIM</button></div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <h5 class="fw-bold mb-3">Oxirgi harakatlar</h5>
+      <div id="mv"></div>
+    </div>
+  </section>
+
+  <!-- 2. YANGI TOVAR QO'SHISH -->
+  <section id="add">
+    <div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
+      <h5 class="fw-bold mb-3 text-primary">➕ Yangi tovar qo'shish</h5>
+      <label class="form-label text-muted">Tovar nomi</label>
+      <input id="a_name" type="text" class="form-control py-2 mb-3" placeholder="Masalan: Maxsulot nomi">
+
+      <label class="form-label text-muted">Shtrix-kod</label>
+      <div class="input-group mb-3">
+        <input id="a_code" type="tel" inputmode="numeric" class="form-control py-2" placeholder="Avtomatik yaratish mumkin">
+        <button class="btn btn-secondary px-3" onclick="camAdd()"><i class="bi bi-camera"></i></button>
+        <button class="btn btn-dark px-3" onclick="genCode()"><i class="bi bi-arrow-repeat"></i> Kod</button>
+      </div>
+
+      <div class="row g-2 mb-3">
+        <div class="col-6">
+          <label class="form-label text-muted">Upakovkada dona</label>
+          <input id="a_pk" type="number" min="1" value="1" class="form-control py-2">
+        </div>
+        <div class="col-6">
+          <label class="form-label text-muted">Boshlang‘ich qoldiq</label>
+          <input id="a_stock" type="number" min="0" value="0" class="form-control py-2">
+        </div>
+      </div>
+
+      <label class="form-label text-muted">Joylashuvi</label>
+      <input id="a_loc" type="text" class="form-control py-2 mb-3" placeholder="Masalan: A-1 sektori">
+
+      <button class="btn btn-primary w-100 fw-bold py-2" onclick="addProduct()">💾 Saqlash</button>
+    </div>
+  </section>
+
+  <!-- 3. TOVARLAR RO'YXATI -->
+  <section id="list">
+    <div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
+      <input id="q" type="text" class="form-control py-2 mb-3" placeholder="🔎 Nom, kod yoki joy bo‘yicha qidirish">
+    </div>
+    <div id="plist"></div>
+  </section>
+
+  <!-- 4. JURNAL -->
+  <section id="log">
+    <div class="btn-group w-100 mb-3 shadow-sm rounded-3" role="group">
+      <button type="button" class="btn btn-outline-dark py-2 active" data-f="">Hammasi</button>
+      <button type="button" class="btn btn-outline-success py-2" data-f="IN">▲ Kirim</button>
+      <button type="button" class="btn btn-outline-danger py-2" data-f="OUT">▼ Chiqim</button>
+    </div>
+    <div class="card border-0 shadow-sm rounded-4 p-3 mb-3" id="logbox"></div>
+    <button class="btn btn-outline-danger w-100 fw-bold py-2" onclick="clearLog()">🧹 Jurnalni tozalash</button>
+  </section>
+
+</main>
+
+<!-- TAHRIRLASH MODAL OYNASI -->
+<div id="edit" class="custom-modal">
+  <div class="custom-modal-content">
+    <div class="d-flex justify-content-between align-items:center mb-3">
+      <h5 class="fw-bold mb-0">✏️ Tovarni tahrirlash</h5>
+      <button class="btn-close" onclick="closeEdit()"></button>
+    </div>
+    <label class="form-label text-muted">Nomi</label>
+    <input id="e_name" type="text" class="form-control py-2 mb-3">
+    <label class="form-label text-muted">Shtrix-kod</label>
+    <input id="e_code" type="tel" inputmode="numeric" class="form-control py-2 mb-3">
+    <div class="row g-2 mb-3">
+      <div class="col-6">
+        <label class="form-label text-muted">Upakovkada dona</label>
+        <input id="e_pk" type="number" min="1" class="form-control py-2">
+      </div>
+      <div class="col-6">
+        <label class="form-label text-muted">Qoldiq (dona)</label>
+        <input id="e_stock" type="number" min="0" class="form-control py-2">
+      </div>
+    </div>
+    <label class="form-label text-muted">Joyi</label>
+    <input id="e_loc" type="text" class="form-control py-2 mb-3">
+    <div class="row g-2">
+      <div class="col-6"><button class="btn btn-secondary w-100 py-2" onclick="closeEdit()">Bekor</button></div>
+      <div class="col-6"><button class="btn btn-primary w-100 py-2" onclick="saveEdit()">Saqlash</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- SKANERLANGANDA CHIQADIGAN POPUP OYNASI -->
+<div id="scan_modal" class="custom-modal">
+  <div class="custom-modal-content text-center">
+    <div class="d-flex justify-content-end mb-1"><button class="btn-close" onclick="closeScanModal()"></button></div>
+    <div class="fs-1 mb-1">🔥</div>
+    <h4 id="m_prod_name" class="fw-bold mb-1">Tovar nomi</h4>
+    <div class="text-muted mb-2" id="m_prod_code">Shtrix-kod: 123456789</div>
+    
+    <div class="bg-light p-3 rounded-3 text-start mb-3 border">
+      <div class="d-flex justify-content-between mb-2">
+        <span class="text-muted">Hozirgi qoldiq:</span>
+        <b id="m_prod_stock" class="text-primary fs-5">0 dona</b>
+      </div>
+      <div class="d-flex justify-content-between">
+        <span class="text-muted">Joylashuvi:</span>
+        <b id="m_prod_loc">Noma'lum</b>
+      </div>
+    </div>
+
+    <div class="mb-3 text-start">
+      <label class="form-label text-muted">Miqdorni kiriting (Masalan: 12000, 345...)</label>
+      <div class="input-group mb-2">
+        <select id="m_unit" class="form-select py-2" style="max-width: 140px;">
+          <option value="package">Upakovka</option>
+          <option value="piece">Dona</option>
+        </select>
+        <input id="m_qty" type="number" min="1" value="1" class="form-control py-2" inputmode="numeric">
+      </div>
+    </div>
+
+    <div class="row g-2">
+      <div class="col-6"><button class="btn btn-success w-100 fw-bold py-2" onclick="modalAction('IN')">➕ KIRIM</button></div>
+      <div class="col-6"><button class="btn btn-danger w-100 fw-bold py-2" onclick="modalAction('OUT')">➖ CHIQIM</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- KAMERA OYNASI -->
+<div id="cam">
+  <div class="d-flex justify-content-between align-items:center text-white p-2">
+    <span id="cam_msg" class="fw-bold">Kodni ramka ichiga keltiring…</span>
+    <button class="btn-close btn-close-white" onclick="closeScanner()"></button>
+  </div>
+  <video id="cam_v" playsinline muted></video>
+  <div class="input-group p-2">
+    <input id="cam_man" type="tel" inputmode="numeric" class="form-control py-2" placeholder="O‘qilmasa — kodni yozing">
+    <button class="btn btn-primary px-4" onclick="camManual()">OK</button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* Ma'lumotlarni LocalStorage orqali boshqarish (Server talab qilinmaydi) */
+function getDB() {
+  return JSON.parse(localStorage.getItem("ombor_db") || '{"products":[], "movements":[]}');
+}
+function saveDB(db) {
+  localStorage.setItem("ombor_db", JSON.stringify(db));
+}
+
+function showTopAlert(text, ok) {
+  const alertEl = $("top_alert");
+  alertEl.className = "alert " + (ok ? "alert-success" : "alert-danger");
+  alertEl.textContent = text;
+  alertEl.style.display = "block";
+  setTimeout(() => { alertEl.style.display = "none"; }, 4000);
+}
+
+document.querySelectorAll(".nav-btn").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".nav-btn,section").forEach(e => e.classList.remove("active","on"));
+  b.classList.add("active"); $(b.dataset.target).classList.add("active");
+  if (b.dataset.target === "list") loadList();
+  if (b.dataset.target === "log") loadLog();
+  if (b.dataset.target === "scan") loadMoves();
+});
+
+function genCode() {
+  const code = Math.floor(100000000000 + Math.random() * 900000000000).toString();
+  $("a_code").value = code;
+}
+
+function addProduct() {
+  const name = $("a_name").value.trim();
+  const barcode = $("a_code").value.trim();
+  const packageQty = parseInt($("a_pk").value) || 1;
+  const stock = parseInt($("a_stock").value) || 0;
+  const location = $("a_loc").value.trim();
+
+  if (!name || !barcode) {
+    showTopAlert("Tovar nomi va shtrix-kodni kiriting!", false);
+    return;
+  }
+
+  let db = getDB();
+  if (db.products.some(p => p.barcode === barcode)) {
+    showTopAlert("Bu shtrix-kod allaqachon mavjud!", false);
+    return;
+  }
+
+  const newProd = { id: Date.now().toString(), name, barcode, packageQty, stock, location };
+  db.products.push(newProd);
+  saveDB(db);
+
+  showTopAlert("Muvaffaqiyatli saqlandi ✅", true);
+  ["a_name","a_code","a_loc"].forEach(i => $(i).value = "");
+  $("a_pk").value = 1; $("a_stock").value = 0;
+}
+
+let sndOn = true;
+let _ac = null;
+function ac() {
+  if (!_ac) { const C = window.AudioContext || window.webkitAudioContext; if (C) _ac = new C(); }
+  if (_ac && _ac.state === "suspended") _ac.resume();
+  return _ac;
+}
+function tone(f, t0, d, type, v) {
+  const a = ac(); if (!a || !sndOn) return;
+  const o = a.createOscillator(), g = a.createGain(), s = a.currentTime + t0;
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, s);
+  g.gain.exponentialRampToValueAtTime(v, s + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, s + d);
+  o.connect(g); g.connect(a.destination); o.start(s); o.stop(s + d + 0.03);
+}
+function vib(p) { if (sndOn && navigator.vibrate) navigator.vibrate(p); }
+const sfx = {
+  scan() { tone(1600, 0, 0.12, "square", 0.35); vib(60); },
+  in()   { tone(660, 0, .12, "triangle", .8); tone(880, .12, .12, "triangle", .8); tone(1320, .24, .24, "triangle", .8); vib([80, 40, 80]); },
+  out()  { tone(990, 0, .12, "triangle", .8); tone(660, .12, .12, "triangle", .8); tone(440, .24, .24, "triangle", .8); vib(200); },
+  err()  { tone(200, 0, .25, "sawtooth", .6); tone(150, .28, .3, "sawtooth", .6); vib([300, 100, 300]); }
+};
+function toggleSnd() {
+  sndOn = !sndOn;
+  $("snd").textContent = sndOn ? "🔊" : "🔇";
+}
+
+let unit = "package";
+function setUnit(u) {
+  unit = u;
+  $("u_pk").classList.toggle("active", u === "package");
+  $("u_pc").classList.toggle("active", u === "piece");
+  $("s_lbl").textContent = u === "piece" ? "Dona soni" : "Upakovka soni";
+  $("s_pk").focus(); $("s_pk").select();
+}
+
+async function scanFromMain(action) {
+  const code = $("s_code").value.trim();
+  if (!code) { showTopAlert("Kodni kiriting yoki skanerlang!", false); return; }
+  executeScanAction(action, code, unit, parseInt($("s_pk").value) || 1);
+}
+
+function executeScanAction(action, barcode, targetUnit, count) {
+  ac();
+  let db = getDB();
+  let p = db.products.find(x => x.barcode === barcode);
+  if (!p) {
+    sfx.err();
+    showTopAlert("Bu kodli tovar topilmadi! Avval qo'shing.", false);
+    return;
+  }
+
+  let qty = count;
+  if (targetUnit === "package") {
+    qty = count * (p.packageQty || 1);
+  }
+
+  let before = p.stock;
+  if (action === "IN") {
+    p.stock += qty;
+    sfx.in();
+  } else {
+    if (p.stock < qty) {
+      sfx.err();
+      showTopAlert("Omborda yetarli miqdor yo'q!", false);
+      return;
+    }
+    p.stock -= qty;
+    sfx.out();
+  }
+
+  let movement = {
+    id: Date.now().toString(),
+    productId: p.id,
+    productName: p.name,
+    action,
+    unit: targetUnit,
+    packages: targetUnit === "package" ? count : 0,
+    quantity: qty,
+    before,
+    after: p.stock,
+    note: $("s_note").value.trim(),
+    date: new Date().toISOString()
+  };
+
+  db.movements.unshift(movement);
+  saveDB(db);
+
+  showTopAlert(`${action === "IN" ? "▲ KIRIM" : "▼ CHIQIM"}: ${p.name}\nMiqdor: ${qty} dona\nQoldiq: ${before} ➔ ${p.stock} dona`, true);
+  $("s_code").value = ""; $("s_pk").value = 1; $("s_note").value = "";
+  loadMoves();
+}
+
+$("s_code").addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    const code = $("s_code").value.trim();
+    if (code) checkCodeAndPrompt(code);
+  }
+});
+
+let activeScannedProduct = null;
+function checkCodeAndPrompt(barcode) {
+  let db = getDB();
+  let p = db.products.find(x => x.barcode === barcode);
+  if (!p) {
+    sfx.err();
+    showTopAlert("Tovar topilmadi! Avval «Qo'shish» bo'limida yarating.", false);
+    return;
+  }
+
+  activeScannedProduct = p;
+  $("m_prod_name").textContent = p.name;
+  $("m_prod_code").textContent = "Shtrix-kod: " + p.barcode;
+  $("m_prod_stock").textContent = p.stock + " dona";
+  $("m_prod_loc").textContent = p.location ? p.location : "Ko'rsatilmagan";
+  
+  $("m_unit").value = unit;
+  $("m_qty").value = $("s_pk").value;
+
+  $("scan_modal").style.display = "flex";
+  setTimeout(() => { $("m_qty").focus(); $("m_qty").select(); }, 100);
+}
+
+function closeScanModal() {
+  $("scan_modal").style.display = "none";
+  activeScannedProduct = null;
+  $("s_code").value = "";
+  $("s_code").focus();
+}
+
+function modalAction(action) {
+  if (!activeScannedProduct) return;
+  const cUnit = $("m_unit").value;
+  const cQty = parseInt($("m_qty").value) || 1;
+  const barcode = activeScannedProduct.barcode;
+  closeScanModal();
+  executeScanAction(action, barcode, cUnit, cQty);
+}
+
+function moveRow(x, withDel) {
+  const inn = x.action === "IN";
+  const d = new Date(x.date).toLocaleString("uz-UZ", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return `<div class="d-flex align-items-center justify-content-between py-2 border-bottom">
+    <div class="d-flex align-items-center gap-2 flex-grow-1">
+      <span class="badge ${inn ? 'bg-success' : 'bg-danger'} p-2">${inn ? '▲' : '▼'}</span>
+      <div>
+        <h6 class="mb-0 fw-bold">${esc(x.productName)}</h6>
+        <div class="text-muted" style="font-size:13px;">${inn ? "KIRIM" : "CHIQIM"}: ${x.quantity} dona • ${x.before}→${x.after} • ${d}${x.note ? " • " + esc(x.note) : ""}</div>
+      </div>
+    </div>
+    ${withDel ? `<button class="btn btn-sm btn-link text-danger p-0 fs-5" onclick="delMove('${esc(x.id)}')"><i class="bi bi-x-lg"></i></button>` : ""}
+  </div>`;
+}
+
+function loadMoves() {
+  let db = getDB();
+  $("mv").innerHTML = db.movements.slice(0, 10).map(x => moveRow(x)).join("") || '<div class="text-muted">Hali harakatlar yo‘q</div>';
+}
+
+let logFilter = "";
+document.querySelectorAll("#log .btn-group button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#log .btn-group button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); logFilter = b.dataset.f; loadLog();
+});
+function loadLog() {
+  let db = getDB();
+  let list = db.movements.filter(x => !logFilter || x.action === logFilter);
+  $("logbox").innerHTML = list.map(x => moveRow(x, true)).join("") || '<div class="text-muted">Hali harakatlar yo‘q</div>';
+}
+
+let editId = null;
+function openEdit(id) {
+  let db = getDB();
+  let p = db.products.find(x => x.id === id);
+  if (!p) return;
+  editId = id;
+  $("e_name").value = p.name; $("e_code").value = p.barcode; $("e_pk").value = p.packageQty;
+  $("e_stock").value = p.stock; $("e_loc").value = p.location || "";
+  $("edit").style.display = "flex";
+}
+function closeEdit() { $("edit").style.display = "none"; editId = null; }
+
+function saveEdit() {
+  let db = getDB();
+  let p = db.products.find(x => x.id === editId);
+  if (!p) return;
+  p.name = $("e_name").value.trim();
+  p.barcode = $("e_code").value.trim();
+  p.packageQty = parseInt($("e_pk").value) || 1;
+  p.stock = parseInt($("e_stock").value) || 0;
+  p.location = $("e_loc").value.trim();
+  saveDB(db);
+  sfx.scan(); closeEdit(); loadList(); loadMoves();
+}
+
+function delProduct(id) {
+  if (!confirm("Tovar o‘chirilsinmi?")) return;
+  let db = getDB();
+  db.products = db.products.filter(x => x.id !== id);
+  saveDB(db);
+  loadList();
+}
+
+function clearLog() {
+  if (!confirm("Jurnal tozalaninsinmi?")) return;
+  let db = getDB();
+  db.movements = [];
+  saveDB(db);
+  loadLog(); loadMoves();
+}
+
+function delMove(id) {
+  let db = getDB();
+  db.movements = db.movements.filter(x => x.id !== id);
+  saveDB(db);
+  loadLog(); loadMoves();
+}
+
+function loadList() {
+  let q = $("q").value.toLowerCase().trim();
+  let db = getDB();
+  let list = db.products.filter(p => p.name.toLowerCase().includes(q) || p.barcode.includes(q) || (p.location && p.location.toLowerCase().includes(q)));
+  
+  $("plist").innerHTML = list.map(p => `
+    <div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <div class="flex-grow-1">
+          <h5 class="mb-0 fw-bold">${esc(p.name)}</h5>
+          <div class="text-muted" style="font-size:13px;">${esc(p.barcode)} • ${p.packageQty} dona/upakovka${p.location ? " • " + esc(p.location) : ""}</div>
+        </div>
+        <span class="fw-bold text-primary fs-4">${p.stock}</span>
+      </div>
+      <div class="d-flex gap-2 pt-2 border-top align-items-center">
+        <div class="ms-auto d-flex gap-2">
+          <button class="btn btn-sm btn-outline-secondary py-1 px-3" onclick="openEdit('${esc(p.id)}')">Tahrirlash</button>
+          <button class="btn btn-sm btn-outline-danger py-1 px-3" onclick="delProduct('${esc(p.id)}')">O‘chirish</button>
+        </div>
+      </div>
+    </div>`).join("") || '<div class="card border-0 shadow-sm rounded-4 p-3 text-center text-muted">Tovar topilmadi</div>';
+}
+$("q").oninput = loadList;
+
+/* Kamera skaneri */
+let camStream = null, camOn = false, onCode = null;
+async function openScanner(cb) {
+  onCode = cb;
+  $("cam").style.display = "flex"; 
+  $("cam_man").value = "";
+  $("cam_msg").textContent = "Kameraga ruxsat olinmoqda…";
+  const v = $("cam_v");
+  
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } } });
+    v.srcObject = camStream; 
+    await v.play();
+    $("cam_msg").textContent = "Kodni ramka ichiga keltiring…";
+    camOn = true;
+
+    if ("BarcodeDetector" in window) {
+      const det = new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39"] });
+      const loop = async () => {
+        if (!camOn) return;
+        try { 
+          const r = await det.detect(v); 
+          if (r.length && r[0].rawValue) return found(r[0].rawValue); 
+        } catch (e) {}
+        setTimeout(loop, 250);
+      };
+      loop();
+    } else {
+      $("cam_msg").textContent = "Brauzeringiz avtomatik kamerani o'qimaydi. Pastga kodni yozing:";
+    }
+  } catch (e) {
+    $("cam_msg").textContent = "Kamera xatosi: " + e.message;
+  }
+}
+
+function closeScanner() {
+  camOn = false;
+  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  $("cam_v").srcObject = null; 
+  $("cam").style.display = "none";
+}
+
+function found(code) {
+  closeScanner();
+  sfx.scan();
+  if (onCode) onCode(String(code).trim());
+}
+
+function camManual() {
+  const c = $("cam_man").value.trim();
+  if (c) found(c);
+}
+$("cam_man").addEventListener("keydown", e => { if (e.key === "Enter") camManual(); });
+
+function camScan() { 
+  openScanner(code => { 
+    $("s_code").value = code; 
+    checkCodeAndPrompt(code); 
+  }); 
+}
+
+function camAdd() { 
+  openScanner(code => { 
+    $("a_code").value = code; 
+  }); 
+}
+
+loadMoves();
+</script>
+</body>
+</html>
